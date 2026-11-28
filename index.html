@@ -409,6 +409,8 @@ function makeSynthwave(ctx, out){
 <script>
 (function(){
   const SOURCES = JSON.parse(document.getElementById('gameData').textContent);
+  // Name this tab so Switchboard's "All games" button comes back here instead of opening another copy.
+  try{ if(window.top === window) window.name = 'room306games'; }catch(e){}
 
   // One-time cleanup: drop any Period 3 roster the games saved on this page,
   // so the cleared rosters show up even if a game was opened before.
@@ -715,7 +717,7 @@ function makeSynthwave(ctx, out){
 
   // The "Seating chart" buttons open Switchboard while it's in use.
   function openSeating(){
-    if(usingSwitchboard()) window.open(SWITCHBOARD_URL, '_blank', 'noopener');
+    if(usingSwitchboard()) window.open(SWITCHBOARD_URL, 'switchboard306');
     else go('seating-chart');
   }
   sbBtn.addEventListener('click', () => { renderSb(); sbDialog.showModal(); renderSb(); });
