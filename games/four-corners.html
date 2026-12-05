@@ -329,6 +329,9 @@ dialog textarea:focus, dialog select:focus, dialog input[type="text"]:focus{ bor
 dialog select{ max-width:none; width:100%; background:var(--field-bg); }
 #importText{ font-family:var(--mono); font-size:12px; white-space:pre; }
 #questionsText{ min-height:260px; }
+.genlink a{ color:var(--accent); font-weight:600; }
+#questionsDialog .both{ display:flex; align-items:center; gap:8px; font-size:13px; flex-basis:100%; margin-bottom:4px; }
+#questionsDialog .both input{ accent-color:var(--accent); }
 dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
 dialog .field{ font-size:13px; font-weight:600; color:var(--text); margin:16px 0 8px; }
 dialog .field:first-of-type{ margin-top:12px; }
@@ -609,8 +612,10 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
 <dialog id="questionsDialog">
   <h3 id="questionsTitle">Quiz questions</h3>
   <p>One question per line. Put the right answer first, then up to three wrong ones, each after a | bar. The answers get shuffled into the corners. Two answers works for true or false. Each class has its own list.</p>
+  <p class="genlink"><a href="https://claude.ai/artifact/RnPB16ys3v7J85aAfCnW6b" target="_blank" rel="noopener">Make questions with the 306 Question Generator ↗</a> Copy its list and paste it here.</p>
   <textarea id="questionsText" spellcheck="false" placeholder="What does RGB stand for? | Red, green, blue | Red, gray, black | Run, go, back | Rows, grids, boxes&#10;The shortcut to undo is Ctrl/Cmd + Z. | True | False&#10;Which file type keeps a transparent background? | PNG | JPG | DOCX | MP3"></textarea>
   <div class="actions">
+    <label class="both"><input type="checkbox" id="questionsBoth"> Also use this list in Hot Potato</label>
     <button class="btn" id="questionsClear" style="margin-right:auto">Clear this list</button>
     <button class="btn danger" id="questionsClearAll">Clear every class</button>
     <button class="btn" id="questionsCancel">Cancel</button>
@@ -1399,7 +1404,7 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
   const qdlg = $('#questionsDialog');
   $('#questionsBtn').addEventListener('click', () => {
     $('#questionsTitle').textContent = 'Quiz questions for ' + G.classKey;
-    $('#questionsText').value = classQuestions(G.classKey); qdlg.showModal();
+    $('#questionsText').value = classQuestions(G.classKey); $('#questionsBoth').checked = store.get('306-q-both') !== false; qdlg.showModal();
   });
   $('#questionsCancel').addEventListener('click', () => qdlg.close());
   // Empties the box; Save keeps it empty, Cancel brings the list back.
@@ -1418,10 +1423,12 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
   $('#questionsSave').addEventListener('click', () => {
     const text = $('#questionsText').value;
     saveClassQuestions(G.classKey, text);
+    const both = $('#questionsBoth').checked; store.set('306-q-both', both);
+    if(both){ const all = store.get('hp306-qbank') || {}; all[G.classKey] = text; store.set('hp306-qbank', all); }
     deck = []; qdlg.close();
     const n = questionBank().length;
     const lines = text.split('\n').map(l => l.trim()).filter(Boolean).length;
-    let msg = n ? n + (n === 1 ? ' question' : ' questions') + ' saved for ' + G.classKey + '.' : 'No questions saved for ' + G.classKey + '.';
+    let msg = n ? n + (n === 1 ? ' question' : ' questions') + ' saved for ' + G.classKey + (both ? ' in Four Corners and Hot Potato.' : '.') : 'No questions saved for ' + G.classKey + '.';
     if(lines > n) msg += ' ' + (lines - n) + (lines - n === 1 ? ' line needs' : ' lines need') + ' at least two answers after | bars.';
     toast(msg);
     if(n && S.mode !== 'quiz') setTimeout(() => toast('Turn on Quiz corners in Settings to use them.'), 2900);

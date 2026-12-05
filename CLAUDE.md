@@ -54,6 +54,11 @@ on GitHub Pages from `main`: https://ths-cs.github.io/306games/. README covers w
   and runs `remotes/silent-ball/cmd` `{id, a, i}`: out, back, undo, pause, start, end, restart (no confirm on
   the computer; the phone asks). The command waiting at connect time is skipped. Remembered in `sb306-remote`.
   For tests, both pages use `window.__FB_TEST__` (app/auth/db modules) instead of loading Firebase.
+- Hot Potato and Four Corners share one question list format: `question | right | wrong | wrong | wrong`
+  (Hot Potato uses only the first answer). Each game's Questions window has "Also use this list in …"
+  (on by default, `306-q-both`) that saves to both `hp306-qbank` and `fc306-qbank`, plus Clear this list /
+  Clear every class, and a link to the 306 Question Generator artifact (https://claude.ai/artifact/RnPB16ys3v7J85aAfCnW6b,
+  generates with Claude, so it lives on claude.ai, not GitHub Pages).
 - Seating chart edit view fits the whole room in the window with the status box above desks 01–10;
   fullscreen view has the front row 25px below the bar.
 

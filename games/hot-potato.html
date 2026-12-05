@@ -322,6 +322,9 @@ dialog textarea:focus, dialog select:focus{ border-color:var(--accent); outline:
 dialog select{ max-width:none; width:100%; background:var(--field-bg); }
 #importText{ font-family:var(--mono); font-size:12px; white-space:pre; }
 #questionsText{ min-height:260px; }
+.genlink a{ color:var(--accent); font-weight:600; }
+#questionsDialog .both{ display:flex; align-items:center; gap:8px; font-size:13px; flex-basis:100%; margin-bottom:4px; }
+#questionsDialog .both input{ accent-color:var(--accent); }
 dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
 dialog .field{ font-size:13px; font-weight:600; color:var(--text); margin:16px 0 8px; }
 dialog .field:first-of-type{ margin-top:12px; }
@@ -558,9 +561,11 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
 
 <dialog id="questionsDialog">
   <h3 id="questionsTitle">Questions</h3>
-  <p>One question per line. To keep an answer handy, put it after a | bar. Each class has its own list, drawn in random order.</p>
+  <p>One question per line. To keep an answer handy, put it after a | bar. Each class has its own list, drawn in random order. A Four Corners list (right answer, then wrong ones) works here too; only the right answer is used.</p>
+  <p class="genlink"><a href="https://claude.ai/artifact/RnPB16ys3v7J85aAfCnW6b" target="_blank" rel="noopener">Make questions with the 306 Question Generator ↗</a> Copy its list and paste it here.</p>
   <textarea id="questionsText" spellcheck="false" placeholder="What does RGB stand for? | Red, green, blue&#10;Name a primary color.&#10;What's the shortcut to undo? | Ctrl/Cmd + Z"></textarea>
   <div class="actions">
+    <label class="both"><input type="checkbox" id="questionsBoth"> Also use this list in Four Corners</label>
     <button class="btn" id="questionsClear" style="margin-right:auto">Clear this list</button>
     <button class="btn danger" id="questionsClearAll">Clear every class</button>
     <button class="btn" id="questionsCancel">Cancel</button>
@@ -756,8 +761,8 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
   }
   function questionBank(){
     return String(classQuestions(G.classKey)).split('\n').map(l => l.trim()).filter(Boolean).map(l => {
-      const k = l.indexOf('|');
-      return k < 0 ? { q:l, a:'' } : { q:l.slice(0,k).trim(), a:l.slice(k+1).trim() };
+      const parts = l.split('|').map(x => x.trim());
+      return { q:parts[0], a:parts[1] || '' };   // anything after a second bar (Four Corners' wrong answers) is ignored
     }).filter(x => x.q);
   }
   let deck = [], deckFor = '';
@@ -1272,7 +1277,7 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
   const qdlg = $('#questionsDialog');
   $('#questionsBtn').addEventListener('click', () => {
     $('#questionsTitle').textContent = 'Questions for ' + G.classKey;
-    $('#questionsText').value = classQuestions(G.classKey); qdlg.showModal();
+    $('#questionsText').value = classQuestions(G.classKey); $('#questionsBoth').checked = store.get('306-q-both') !== false; qdlg.showModal();
   });
   $('#questionsCancel').addEventListener('click', () => qdlg.close());
   // Empties the box; Save keeps it empty, Cancel brings the list back.
@@ -1290,9 +1295,11 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
   });
   $('#questionsSave').addEventListener('click', () => {
     saveClassQuestions(G.classKey, $('#questionsText').value);
+    const both = $('#questionsBoth').checked; store.set('306-q-both', both);
+    if(both){ const all = store.get('fc306-qbank') || {}; all[G.classKey] = $('#questionsText').value; store.set('fc306-qbank', all); }
     deck = []; qdlg.close();
     const n = questionBank().length;
-    toast(n ? n + (n === 1 ? ' question' : ' questions') + ' saved for ' + G.classKey + '.' : 'No questions saved for ' + G.classKey + '. You’ll ask your own when it booms.');
+    toast(n ? n + (n === 1 ? ' question' : ' questions') + ' saved for ' + G.classKey + (both ? ' in Hot Potato and Four Corners.' : '.') : 'No questions saved for ' + G.classKey + '. You’ll ask your own when it booms.');
     if(n && S.mode !== 'question') setTimeout(() => toast('Turn on questions in Settings: “Whoever has the ball answers a question.”'), 2900);
   });
 
