@@ -1500,7 +1500,8 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
     forgetHost(); renderCheckin();
   }
 
-  // What each student's screen shows. Answers are never sent.
+  // What each student's screen shows. Every player sees the question; the answer
+  // is sent only after the teacher presses Show answer.
   function livePublish(){
     if(!live.code || !live.fb) return;
     const links = G.links || {}, pl = places(G), alive = aliveIdx(G);
@@ -1512,8 +1513,11 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
       players[uid] = i === winner ? { s:'won' } : isOut(G,i) ? { s:'out', place: pl.map[i] || 0 } : { s:'in' };
     });
     const holder = G.phase === 'question' && G.holder >= 0 ? (links[G.seats[G.holder]] || null) : null;
+    const asking = G.phase === 'question' && G.holder >= 0 && Q;
     const state = { round:G.round, phase:G.phase, alive:alive.length, seated:seatedIdx(G).length, players,
-      holder, question: holder && Q ? Q.q : null };
+      holder, question: asking ? Q.q : null,
+      holderName: asking ? firstName(G.seats[G.holder]) : null,
+      answer: asking && answerShown && Q.a ? Q.a : null };
     if(G.phase === 'lobby') state.rules = liveRules();
     const json = JSON.stringify(state);
     if(json === live.last) return;
