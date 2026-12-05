@@ -561,6 +561,8 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
   <p>One question per line. To keep an answer handy, put it after a | bar. Each class has its own list, drawn in random order.</p>
   <textarea id="questionsText" spellcheck="false" placeholder="What does RGB stand for? | Red, green, blue&#10;Name a primary color.&#10;What's the shortcut to undo? | Ctrl/Cmd + Z"></textarea>
   <div class="actions">
+    <button class="btn" id="questionsClear" style="margin-right:auto">Clear this list</button>
+    <button class="btn danger" id="questionsClearAll">Clear every class</button>
     <button class="btn" id="questionsCancel">Cancel</button>
     <button class="btn primary" id="questionsSave">Save questions</button>
   </div>
@@ -1273,6 +1275,19 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
     $('#questionsText').value = classQuestions(G.classKey); qdlg.showModal();
   });
   $('#questionsCancel').addEventListener('click', () => qdlg.close());
+  // Empties the box; Save keeps it empty, Cancel brings the list back.
+  $('#questionsClear').addEventListener('click', () => {
+    $('#questionsText').value = ''; $('#questionsText').focus();
+    toast('List cleared. Click Save questions to keep it empty, or Cancel to undo.');
+  });
+  $('#questionsClearAll').addEventListener('click', () => {
+    if(!confirm('Clear the question lists for every class? This can’t be undone.')) return;
+    const all = {}; classKeys().forEach(k => all[k] = '');
+    store.set('hp306-qbank', all);
+    try{ localStorage.removeItem('hp306-questions'); }catch(e){}
+    deck = []; $('#questionsText').value = ''; qdlg.close();
+    toast('Question lists cleared for every class.');
+  });
   $('#questionsSave').addEventListener('click', () => {
     saveClassQuestions(G.classKey, $('#questionsText').value);
     deck = []; qdlg.close();

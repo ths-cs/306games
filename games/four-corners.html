@@ -611,6 +611,8 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
   <p>One question per line. Put the right answer first, then up to three wrong ones, each after a | bar. The answers get shuffled into the corners. Two answers works for true or false. Each class has its own list.</p>
   <textarea id="questionsText" spellcheck="false" placeholder="What does RGB stand for? | Red, green, blue | Red, gray, black | Run, go, back | Rows, grids, boxes&#10;The shortcut to undo is Ctrl/Cmd + Z. | True | False&#10;Which file type keeps a transparent background? | PNG | JPG | DOCX | MP3"></textarea>
   <div class="actions">
+    <button class="btn" id="questionsClear" style="margin-right:auto">Clear this list</button>
+    <button class="btn danger" id="questionsClearAll">Clear every class</button>
     <button class="btn" id="questionsCancel">Cancel</button>
     <button class="btn primary" id="questionsSave">Save questions</button>
   </div>
@@ -1400,6 +1402,19 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
     $('#questionsText').value = classQuestions(G.classKey); qdlg.showModal();
   });
   $('#questionsCancel').addEventListener('click', () => qdlg.close());
+  // Empties the box; Save keeps it empty, Cancel brings the list back.
+  $('#questionsClear').addEventListener('click', () => {
+    $('#questionsText').value = ''; $('#questionsText').focus();
+    toast('List cleared. Click Save questions to keep it empty, or Cancel to undo.');
+  });
+  $('#questionsClearAll').addEventListener('click', () => {
+    if(!confirm('Clear the question lists for every class? This can’t be undone.')) return;
+    const all = {}; classKeys().forEach(k => all[k] = '');
+    store.set('fc306-qbank', all);
+    try{ localStorage.removeItem('fc306-questions'); }catch(e){}
+    deck = []; $('#questionsText').value = ''; qdlg.close();
+    toast('Question lists cleared for every class.');
+  });
   $('#questionsSave').addEventListener('click', () => {
     const text = $('#questionsText').value;
     saveClassQuestions(G.classKey, text);
