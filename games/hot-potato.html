@@ -586,6 +586,7 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
   <h3 id="ciTitle">Student check-in</h3>
   <div id="ciStart">
     <p>Students check in on their own devices with their school Google account, then you seat only the students who are here. During the game, each student’s screen shows whether they’re in or out, and questions appear on the screen of whoever has the ball.</p>
+      <p class="ci-skip"><b>Projector only?</b> Click <b>Use the seating chart instead</b>: everyone on today’s seating chart plays, nobody signs in, and you ask questions out loud.</p>
   </div>
   <div id="ciLive" hidden>
     <div class="ci-join">
@@ -609,6 +610,7 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
   <div class="actions">
     <button class="btn danger" id="ciEnd" hidden>End check-in</button>
     <button class="btn" id="ciClose">Close</button>
+    <button class="btn" id="ciChart" title="Everyone on the seating chart plays. No phones or sign-in.">Use the seating chart instead</button>
     <button class="btn primary" id="ciGo">Start check-in</button>
   </div>
 </dialog>
@@ -1675,6 +1677,20 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
     try{ await live.fb.remove(R('games/' + live.code)); }catch(e){ ciErr(fbExplain(e)); }
   });
   liveResume();
+
+  // Skip check-in: play with everyone on the class's seating chart (from Switchboard), no phones.
+  $('#ciChart').addEventListener('click', async () => {
+    if(isBusy(G)){ toast('End the game first, then switch to the seating chart.'); return; }
+    if(live.code){
+      if(!confirm('Stop check-in and use the seating chart? Students’ screens will stop updating.')) return;
+      try{ await live.fb.remove(R('games/' + live.code)); }catch(e){ ciErr(fbExplain(e)); return; }
+    }
+    stopFuse(); Q = null;
+    G = freshGame(G.classKey, G.round);
+    ciDlg.close(); render(); save();
+    const n = seatedIdx(G).length;
+    toast('Using the ' + G.classKey + ' seating chart: ' + n + (n === 1 ? ' student' : ' students') + '. No sign-in needed.');
+  });
 
   // Put this class's saved seating chart back (check-in seating is for one day only).
   function resetSeats(){
