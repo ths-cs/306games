@@ -636,7 +636,7 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
   <h3 id="ciTitle">Student check-in</h3>
   <div id="ciStart">
     <p>Students check in on their own devices with their school Google account, then you seat only the students who are here. During the game, each student’s screen shows whether they’re in or out. When students stay seated, they pick their number on their screen, and anyone who picked the called number is marked out for you.</p>
-      <p class="ci-skip"><b>Projector only?</b> Click <b>Use the seating chart instead</b>: everyone on today’s seating chart plays, nobody signs in, and students show their number with their fingers.</p>
+      <p class="ci-skip"><b>Projector only?</b> <b>Seat who checked in on Switchboard</b> seats just the students who checked in at a computer this period, at the desk they checked in at. <b>Use the seating chart instead</b> seats everyone on the chart. Either way nobody signs in, and students show their number with their fingers.</p>
   </div>
   <div id="ciLive" hidden>
     <div class="ci-join">
@@ -660,6 +660,7 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
   <div class="actions">
     <button class="btn danger" id="ciEnd" hidden>End check-in</button>
     <button class="btn" id="ciClose">Close</button>
+    <button class="btn" id="ciSb" title="Seat only the students who checked in at a computer on Switchboard this period">Seat who checked in on Switchboard</button>
     <button class="btn" id="ciChart" title="Everyone on the seating chart plays. No phones or sign-in.">Use the seating chart instead</button>
     <button class="btn primary" id="ciGo">Start check-in</button>
   </div>
@@ -2069,6 +2070,55 @@ dialog p.ci-empty{ border:2px dashed var(--border); border-radius:8px; padding:1
     try{ await live.fb.remove(R('games/' + live.code)); }catch(e){ ciErr(fbExplain(e)); }
   });
   liveResume();
+
+  // Seat only the students who checked in at a computer on Switchboard this period (asked through the hub).
+  const normName = n => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  $('#ciSb').addEventListener('click', async () => {
+    if(isBusy(G)){ toast('End the game first, then seat students.'); return; }
+    let api = null;
+    try{ api = window.parent !== window && window.parent.room306; }catch(e){}
+    if(!api){ ciErr('Open this game from Room 306 Games, with Switchboard connected, to use Switchboard check-ins.'); return; }
+    const btn = $('#ciSb'), label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Checking Switchboard…'; ciErr('');
+    let res;
+    try{ res = await api.checkedIn(G.classKey); }
+    catch(e){ ciErr(String((e && e.message) || e)); return; }
+    finally{ btn.disabled = false; btn.textContent = label; }
+    if(!res.list.length){ ciErr('Nobody has checked in on Switchboard for period ' + res.period + ' today. Seats weren’t changed.'); return; }
+    if(live.code){
+      if(!confirm('Stop phone check-in and seat the Switchboard check-ins instead? Students’ screens will stop updating.')) return;
+      try{ await live.fb.remove(R('games/' + live.code)); }catch(e){ ciErr(fbExplain(e)); return; }
+    }
+    stopAll(); cardOpen = false;
+    const base = freshGame(G.classKey, G.game), c = classData(G.classKey);
+    const byEmail = {}, byName = {};
+    Object.keys(c.emails || {}).forEach(n => { const e = String(c.emails[n] || '').toLowerCase(); if(e) byEmail[e] = n; });
+    base.roster.concat(base.seats.filter(Boolean)).forEach(n => { byName[normName(n)] = n; });
+    const seats = Array(base.seats.length).fill(null), placed = new Set(), later = [];
+    let fromChart = 0;
+    res.list.forEach(ci => {
+      const name = byEmail[ci.email] || byName[normName(ci.name)] || ci.name;
+      if(!name || placed.has(normName(name))) return;
+      placed.add(normName(name));
+      if(byEmail[ci.email] || byName[normName(ci.name)]) fromChart++;
+      const d = ci.seat - 1;
+      if(d >= 0 && d < seats.length && !seats[d]) seats[d] = name;      // the computer they checked in at
+      else later.push(name);
+    });
+    later.forEach(name => {                                             // their chart desk, else any free desk
+      const k = base.seats.indexOf(name);
+      const d = k >= 0 && !seats[k] ? k : fillOrder(seats.length).find(i => !seats[i]);
+      if(d !== undefined && d >= 0) seats[d] = name;
+    });
+    base.seats = seats;
+    base.roster = [...new Set(base.roster.concat(seats.filter(Boolean)))];
+    G = base;
+    if(S.play === 'devices'){ S.play = 'seated'; store.set('fc306-settings', S); }
+    ciDlg.close(); render(); save();
+    const n = seats.filter(Boolean).length, extra = n - fromChart;
+    toast('Seated ' + n + (n === 1 ? ' student' : ' students') + ' who checked in for period ' + res.period + '.' +
+      (extra > 0 ? ' ' + extra + ' ' + (extra === 1 ? 'isn’t' : 'aren’t') + ' on the ' + G.classKey + ' chart.' : ''));
+  });
 
   // Skip check-in: play with everyone on the class's seating chart (from Switchboard), no phones.
   $('#ciChart').addEventListener('click', async () => {

@@ -706,6 +706,29 @@ function makeSynthwave(ctx, out){
     }, e => { sb.unsubClasses = null; sbSet('error', sbExplain(e)); });
   }
   function sbStopClasses(){ if(sb.unsubClasses){ sb.unsubClasses(); sb.unsubClasses = null; } }
+
+  // For the games (same site, so a game in the frame calls window.parent.room306.checkedIn(classKey)):
+  // today's computer check-ins on Switchboard for that class's period, oldest first.
+  // Resolves to { period, date, list:[{ name, email, seat }] }; throws an Error with a message for the teacher.
+  window.room306 = {
+    async checkedIn(classKey){
+      const m = String(classKey || '').match(/\d+/);
+      if(!m) throw new Error('This class name has no period number, so Switchboard can’t tell which check-ins belong to it.');
+      if(sbOff() || !sb.fb || sb.state !== 'live') throw new Error('Switchboard isn’t connected. Connect it on the Room 306 Games home page (Switchboard button), then try again.');
+      const { db, fsM } = sb.fb;
+      const date = new Intl.DateTimeFormat('en-CA', { timeZone:'America/Los_Angeles', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
+      const period = m[0];
+      let snap;
+      try{ snap = await fsM.getDocs(fsM.query(fsM.collection(db, 'checkins'), fsM.where('date', '==', date), fsM.where('period', '==', period))); }
+      catch(e){ throw new Error(sbExplain(e)); }
+      const ms = t => t && typeof t.toMillis === 'function' ? t.toMillis() : 0;
+      const list = snap.docs.map(d => d.data())
+        .filter(c => c.type === 'computer' && c.status !== 'void')
+        .sort((a, b) => ms(a.ts) - ms(b.ts))
+        .map(c => ({ name: String(c.name || ''), email: String(c.email || '').toLowerCase(), seat: Number(c.seat) || 0 }));
+      return { period, date, list };
+    }
+  };
   async function sbDisconnect(){
     sbStopClasses();
     if(sb.unsubOk){ sb.unsubOk(); sb.unsubOk = null; }

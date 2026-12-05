@@ -59,6 +59,11 @@ on GitHub Pages from `main`: https://ths-cs.github.io/306games/. README covers w
   (on by default, `306-q-both`) that saves to both `hp306-qbank` and `fc306-qbank`, plus Clear this list /
   Clear every class, and a link to the 306 Question Generator artifact (https://claude.ai/artifact/RnPB16ys3v7J85aAfCnW6b,
   generates with Claude, so it lives on claude.ai, not GitHub Pages).
+- Check-in window (Hot Potato, Four Corners) also offers no-phone seating: "Seat who checked in on Switchboard"
+  (asks the hub's `window.room306.checkedIn(classKey)`: today's computer check-ins for the class's period from
+  Switchboard's `checkins`, readable by approved displays; each student goes to the desk they checked in at, else
+  their chart desk, else a free one; matched by email, then name) and "Use the seating chart instead" (everyone on
+  the chart). Both stop phone check-in and switch Four Corners from "pick on devices" to fingers.
 - Seating chart edit view fits the whole room in the window with the status box above desks 01–10;
   fullscreen view has the front row 25px below the bar.
 
