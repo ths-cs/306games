@@ -40,6 +40,14 @@ on GitHub Pages from `main`: https://ths-cs.github.io/306games/. README covers w
   the Four Corners caller at `CALLER_BOX {x:788, y:691, w:420, h:180}` — the open floor below desks 26–29.
   Four Corners corner tiles: top row above desks 01–10, bottom row level with the caller.
 - "Move seats" in every game swaps two students for this game only (doesn't change Switchboard).
+- Silent Ball is played on a round clock (default 2:00; click the clock before a round to cycle
+  1/2/3/5 min, saved as `sb306-round-ms`). Everyone still in at 0:00 wins; last one in still wins early.
+  There is no per-catch hold timer — out players are referees (REF badge, "Referees" list) who count holds
+  and point at sounds; the teacher makes the call.
+- Silent Ball noise meter: `NOISE_BOX {x:36, y:691, w:360, h:180}` (below desks 11–12). Mic via getUserMedia
+  with echo cancellation / noise suppression / auto gain off; level 0–100 ≈ −70…−10 dB. Over the line for
+  250 ms while playing freezes the game ("Too loud!") if set. It ignores 1.5 s after any game sound and after
+  start/resume. Settings in `sb306-noise` {on, deviceId, line, freeze}. The hub iframe allows `microphone`.
 - Seating chart edit view fits the whole room in the window with the status box above desks 01–10;
   fullscreen view has the front row 25px below the bar.
 

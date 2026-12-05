@@ -156,6 +156,7 @@ select{
   background:var(--accent); color:#fff; font-size:12px; font-weight:700;
   display:grid; place-items:center; box-shadow:0 2px 4px rgba(0,0,0,.45);
 }
+.seat .place.ref{ background:var(--ink-soft); letter-spacing:.06em; }
 .seat.winner{ box-shadow:inset 0 0 0 3px var(--live), 0 0 0 6px color-mix(in srgb, var(--live) 35%, transparent), 0 3px 0 rgba(0,0,0,.55); }
 .seat.pop{ animation:pop .35s ease; }
 @keyframes pop{ 0%{transform:scale(1)} 40%{transform:scale(.9)} 100%{transform:scale(1)} }
@@ -192,7 +193,7 @@ select{
 .sd-k{ display:block; font-size:clamp(18px, 1.8vw, 28px); font-weight:700; opacity:.85; margin-bottom:8px; }
 .sd-t{ display:block; font-size:clamp(30px, 3.8vw, 60px); font-weight:700; line-height:1.08; }
 
-/* ---------- Hold timer (sits in the room, above the Teacher Desk) ---------- */
+/* ---------- Round clock (sits in the room, below desks 26–29) ---------- */
 .hold{
   --hc:hsl(135 70% 48%);
   position:absolute; margin:0; border:0; border-radius:6px; overflow:hidden;
@@ -206,6 +207,7 @@ select{
 .hold-lbl{ font-size:16px; font-weight:700; white-space:nowrap; }
 .hold-hint{ font-size:14px; color:var(--muted); text-align:right; }
 .hold-num{
+  transform-origin:left center;
   font-family:var(--mono); font-weight:500; font-size:104px; line-height:1; letter-spacing:-.02em;
   color:var(--hc); font-variant-numeric:tabular-nums;
 }
@@ -216,10 +218,44 @@ select{
 .hold.off .hold-num{ opacity:.3; color:var(--tile-num); }
 .hold.off .hold-bar i{ background:var(--tile-num); opacity:.4; }
 .hold.held .hold-num{ animation:blink 1.2s steps(2) infinite; }
-.hold.expired{ animation:flash .5s steps(2) 6; }
-.hold.expired .hold-hint{ color:var(--text); font-weight:700; }
+.hold.last .hold-num{ animation:beat 1s ease-in-out infinite; }
+.hold.done{ animation:flash .5s steps(2) 6; }
+.hold.done .hold-hint{ color:var(--text); font-weight:700; }
+.hold.lobby{ cursor:pointer; }
+@keyframes beat{ 0%,100%{ transform:scale(1); } 15%{ transform:scale(1.06); } }
 @keyframes flash{ 50%{ background:color-mix(in srgb, var(--accent) 45%, var(--tile)); } }
 @keyframes blink{ 50%{ opacity:.35; } }
+
+/* ---------- Noise meter (sits in the room, below desks 11–12) ---------- */
+.noise{
+  --nc:var(--live);
+  position:absolute; margin:0; border:0; border-radius:6px; overflow:hidden; cursor:pointer;
+  padding:16px 20px 18px; font:inherit; text-align:left;
+  background:var(--tile); color:var(--text);
+  box-shadow:inset 0 0 0 2px var(--nc), 0 3px 0 rgba(0,0,0,.55);
+  display:flex; flex-direction:column; justify-content:space-between; gap:10px;
+}
+.noise-top{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+.noise-lbl{ font-size:16px; font-weight:700; }
+.noise-hint{ font-size:14px; color:var(--muted); text-align:right; }
+.noise-word{ font-size:44px; font-weight:700; line-height:1; color:var(--nc); }
+.meter{ position:relative; height:26px; border-radius:5px; background:var(--tile-edge); overflow:hidden; }
+.meter i{ position:absolute; left:0; top:0; bottom:0; width:100%; background:var(--nc); transform-origin:left center; transform:scaleX(0); }
+.meter b{ position:absolute; top:-3px; bottom:-3px; width:4px; margin-left:-2px; background:var(--text); border-radius:2px; }
+.noise.off{ --nc:var(--tile-num); box-shadow:inset 0 0 0 1px var(--tile-edge), 0 3px 0 rgba(0,0,0,.55); }
+.noise.off .noise-word{ font-size:26px; }
+.noise.loud{ --nc:hsl(2 75% 52%); animation:flash .5s steps(2) 4; }
+.noise.warm{ --nc:hsl(32 85% 50%); }
+.banner.hush{ border-left-color:hsl(2 75% 52%); font-size:28px; }
+#noiseDialog{ width:min(520px, 92vw); }
+#noiseDialog label{ display:block; font-size:13px; font-weight:600; margin:12px 0 6px; }
+#noiseDialog select{ width:100%; font:inherit; font-size:14px; padding:8px; border-radius:6px; border:1px solid var(--border); background:var(--field-bg); color:var(--text); }
+#noiseDialog input[type=range]{ width:100%; accent-color:var(--accent); }
+#noiseDialog .check{ display:flex; gap:8px; align-items:center; font-weight:500; }
+#noiseDialog .meter{ margin-top:4px; --nc:var(--live); }
+#noiseDialog .meter.loud{ --nc:hsl(2 75% 52%); }
+#noiseDialog .row{ display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+#noiseDialog .row span{ font-size:13px; color:var(--muted); }
 
 /* ---------- Side panel ---------- */
 .side{
@@ -237,6 +273,7 @@ select{
   border-radius:5px; padding:7px 10px; margin-bottom:7px;
 }
 .outlist .pl{ font-weight:700; color:var(--text); min-width:32px; }
+.ref-job{ font-size:12.5px; color:var(--muted); line-height:1.45; margin:-4px 0 10px; }
 .empty-note{ font-size:12.5px; color:var(--muted); font-style:italic; margin:0; padding:4px; }
 .keys{ margin-top:auto; border-top:1px solid var(--border); padding-top:12px; font-size:12.5px; color:var(--muted); }
 .keys h2{ margin-bottom:8px; }
@@ -296,6 +333,8 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
 }
 .rule-card.out{ border-left-color:var(--accent); }
 .rule-card.safe{ border-left-color:var(--live); }
+.rule-card.ref{ border-left-color:var(--ink-soft); }
+.rule-card.ref li::before{ background:var(--ink-soft); }
 .rule-card h3{ margin:0 0 clamp(10px, 1.4vh, 18px); font-size:clamp(22px, 2.3vw, 38px); line-height:1.05; }
 .rule-card ul{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:clamp(8px, 1.3vh, 16px); }
 .rule-card li{ font-size:clamp(17px, 1.65vw, 28px); line-height:1.25; font-weight:500; padding-left:1.1em; position:relative; }
@@ -338,6 +377,7 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
     <button class="btn" data-act="move" aria-pressed="false" title="Swap students’ desks for this game (V)">Move seats</button>
     <button class="btn" data-act="rules">Rules</button>
     <button class="btn" id="soundBtn" aria-pressed="true">🔊 Sound on</button>
+    <button class="btn" data-act="noise" title="Noise meter (N)">🎤 Noise meter</button>
     <span class="sep" aria-hidden="true"></span>
     <button class="btn" data-act="undo">Undo</button>
     <button class="btn primary" data-act="start">Start game</button>
@@ -375,7 +415,8 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
     <aside class="side">
       <div class="count"><b id="aliveCount">0</b><span id="aliveLabel">still in</span></div>
       <div>
-        <h2>Out <small id="outCount"></small></h2>
+        <h2>Referees <small id="outCount"></small></h2>
+        <p class="ref-job">Out players are referees. They point at anyone who makes a sound, holds the ball over 5 seconds, or throws a bad pass. You make the call.</p>
         <ol class="outlist" id="outList"></ol>
         <p class="empty-note" id="outEmpty">Nobody yet. Click a student’s desk to put them out; click again to bring them back.</p>
       </div>
@@ -383,13 +424,13 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
         <h2>Shortcuts</h2>
         <dl>
           <dt><kbd>Space</kbd></dt><dd>Start, pause or resume</dd>
-          <dt><kbd>Enter</kbd></dt><dd>Restart the 5-second timer</dd>
           <dt><kbd>Z</kbd></dt><dd>Undo the last out</dd>
           <dt><kbd>V</kbd></dt><dd>Move seats</dd>
           <dt><kbd>F</kbd></dt><dd>Fullscreen view</dd>
           <dt><kbd>M</kbd></dt><dd>Sound on or off</dd>
           <dt><kbd>R</kbd></dt><dd>Rules screen</dd>
           <dt><kbd>D</kbd></dt><dd>Sudden death twist</dd>
+          <dt><kbd>N</kbd></dt><dd>Noise meter settings</dd>
         </dl>
       </div>
     </aside>
@@ -422,6 +463,27 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
   </div>
 </dialog>
 
+<dialog id="noiseDialog">
+  <h3>Noise meter</h3>
+  <p>Listens through a microphone and shows how loud the room is. When it goes over the line, the game can freeze so you can make the call.</p>
+  <label for="micSelect">Microphone</label>
+  <select id="micSelect"><option value="">Default microphone</option></select>
+  <label>Room sound right now</label>
+  <div class="meter" id="nPreview"><i></i><b></b></div>
+  <label for="nLine">Too-loud line</label>
+  <input type="range" id="nLine" min="5" max="95" step="1">
+  <div class="row">
+    <button class="btn" id="nMeasure" type="button">Measure a quiet room</button>
+    <span id="nMeasureNote">Everyone silent for 3 seconds; the line goes just above it.</span>
+  </div>
+  <label class="check"><input type="checkbox" id="nFreeze"> Freeze the game when it goes over the line</label>
+  <p class="err" id="nErr" role="alert" hidden></p>
+  <div class="actions">
+    <button class="btn" id="nOff" type="button">Turn off</button>
+    <button class="btn primary" id="nDone" type="button">Done</button>
+  </div>
+</dialog>
+
 <dialog id="confirmDialog">
   <h3>Restart the round?</h3>
   <p>Everyone comes back in and the out list clears. This can’t be undone.</p>
@@ -446,7 +508,7 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
         <li>Toss the ball to anyone in the room <b>without making a sound</b>.</li>
         <li><b>Hands up</b> means you’re ready to catch.</li>
         <li>Turn your chair <b>away from the computers</b> and stay in it.</li>
-        <li>The <b>last one still in</b> wins.</li>
+        <li>Still in when the <b>clock hits 0:00</b>? You win.</li>
       </ul>
     </article>
     <article class="rule-card out">
@@ -455,9 +517,19 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
         <li>Make <b>any sound</b>: talking, laughing, gasping.</li>
         <li>Throw a <b>bad pass</b>.</li>
         <li><b>Drop</b> a good pass.</li>
-        <li>Hold the ball <b>longer than 5 seconds</b>.</li>
+        <li>Hold the ball <b>longer than 5 seconds</b> (referees count).</li>
         <li>Throw it <b>straight back</b> to whoever threw it to you (allowed once it’s down to 2).</li>
         <li><b>Stand up</b> or lean across a desk.</li>
+      </ul>
+    </article>
+    <article class="rule-card ref">
+      <h3>Out? You’re a referee</h3>
+      <ul>
+        <li>Stay in your seat and stay <b>silent</b>.</li>
+        <li><b>Point</b> at anyone who makes a sound.</li>
+        <li><b>Count</b> the hold on your fingers: 5 is out.</li>
+        <li>Point at <b>bad throws</b> and drops.</li>
+        <li>The teacher makes the call.</li>
       </ul>
     </article>
     <article class="rule-card safe">
@@ -473,7 +545,7 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
     </article>
   </div>
   <footer class="rules-foot">
-    <span class="call">The teacher’s call is final. Arguing is talking, so arguing is out.</span>
+    <span class="call">Referees point, the teacher decides. Arguing is talking, so arguing is out.</span>
     <span class="hint">Space starts the game</span>
     <button class="btn" id="rulesClose">Back to the room</button>
     <button class="btn primary" data-act="start">Start game</button>
@@ -490,12 +562,15 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
   const TEACHER_DESK = { x: 1207, y: 437, w: 130, h: 229 }; // room seen from the teacher's side
   // Timer: open floor below desks 26–29, left of the Teacher Desk.
   const TIMER_BOX = { x: 879, y: 691, w: 458, h: 180 };
-  let HOLD_MS = 5000;
+  // Noise meter: open floor below desks 11–12 (left of desk 16).
+  const NOISE_BOX = { x: 36, y: 691, w: 360, h: 180 };
+  // Round clock: everyone still in when it hits 0:00 wins. Click the clock before a round to change its length.
+  const ROUND_CHOICES = [60, 120, 180, 300].map(s => s * 1000);
   // Sudden death twists: silent, seated and safe.
   const SD_TWISTS = [
     { id:'one',    text:'One-handed catches only.' },
     { id:'weak',   text:'Throw and catch with your weaker hand.' },
-    { id:'three',  text:'The hold timer drops to 3 seconds.' },
+    { id:'three',  text:'Hold time drops to 3 seconds. Referees count to 3.' },
     { id:'nose',   text:'Touch your nose before every throw.' },
     { id:'behind', text:'Pass the ball behind your back before you throw.' }
   ];
@@ -553,18 +628,21 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
   function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'), 2600); }
 
   function boundsOf(L){
-    const minX = Math.min(TEACHER_DESK.x, TIMER_BOX.x, ...L.map(p=>p[0]));
-    const minY = Math.min(TEACHER_DESK.y, TIMER_BOX.y, ...L.map(p=>p[1]));
+    const minX = Math.min(TEACHER_DESK.x, TIMER_BOX.x, NOISE_BOX.x, ...L.map(p=>p[0]));
+    const minY = Math.min(TEACHER_DESK.y, TIMER_BOX.y, NOISE_BOX.y, ...L.map(p=>p[1]));
     return {
       minX, minY,
-      w: Math.max(TEACHER_DESK.x + TEACHER_DESK.w, TIMER_BOX.x + TIMER_BOX.w, ...L.map(p=>p[0] + DESK_W)) - minX,
-      h: Math.max(TEACHER_DESK.y + TEACHER_DESK.h, TIMER_BOX.y + TIMER_BOX.h, ...L.map(p=>p[1] + DESK_H + 3)) - minY
+      w: Math.max(TEACHER_DESK.x + TEACHER_DESK.w, TIMER_BOX.x + TIMER_BOX.w, NOISE_BOX.x + NOISE_BOX.w, ...L.map(p=>p[0] + DESK_W)) - minX,
+      h: Math.max(TEACHER_DESK.y + TEACHER_DESK.h, TIMER_BOX.y + TIMER_BOX.h, NOISE_BOX.y + NOISE_BOX.h, ...L.map(p=>p[1] + DESK_H + 3)) - minY
     };
   }
   function validLayout(L){
     return Array.isArray(L) && L.length > 0 && L.length <= 120 &&
       L.every(p => Array.isArray(p) && p.length === 2 && p.every(v => typeof v === 'number' && isFinite(v)));
   }
+
+  function roundLen(){ const v = Number(store.get('sb306-round-ms')); return ROUND_CHOICES.includes(v) ? v : 120000; }
+  const clockText = ms => { const t = Math.ceil(ms / 1000); return Math.floor(t / 60) + ':' + pad2(t % 60); };
 
   // ---------- classes ----------
   function classKeys(){
@@ -580,7 +658,8 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
   function normSeats(s, n){ const a=Array(n).fill(null); (s||[]).forEach((x,i)=>{ if(i<n && typeof x==='string' && x.trim()) a[i]=x; }); return a; }
   function freshGame(key, round){
     const c = classData(key), layout = validLayout(c.layout) ? c.layout : LAYOUT;
-    return { classKey:key, layout, roster:[...(c.roster||[])], seats:normSeats(c.seats, layout.length), out:{}, seq:0, phase:'lobby', round:round||1 };
+    return { classKey:key, layout, roster:[...(c.roster||[])], seats:normSeats(c.seats, layout.length), out:{}, seq:0, phase:'lobby', round:round||1,
+      left:roundLen(), endAt:0, timeUp:false };
   }
   function adopt(d){
     if(!d || typeof d.classKey !== 'string' || !d.classKey) return null;
@@ -590,7 +669,8 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
       seats:normSeats(d.seats, layout.length), out:(d.out && typeof d.out==='object')?{...d.out}:{},
       seq:Number(d.seq)||0, phase:['lobby','playing','paused','ended'].includes(d.phase)?d.phase:'lobby',
       round:Number(d.round)||1,
-      sd: SD_TWISTS.some(t => t.id === d.sd) ? d.sd : null
+      sd: SD_TWISTS.some(t => t.id === d.sd) ? d.sd : null,
+      left: Number(d.left) >= 0 ? Number(d.left) : roundLen(), endAt: Number(d.endAt) || 0, timeUp: !!d.timeUp
     };
   }
 
@@ -676,8 +756,10 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
     o.connect(g); g.connect(actx.destination);
     o.start(t); o.stop(t + d + 0.05);
   }
+  let lastSfx = 0;
   function sfx(kind){
     if(!soundOn) return;
+    lastSfx = performance.now();
     try{
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       if(actx.state === 'suspended') actx.resume();
@@ -688,6 +770,7 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
       else if(kind === 'pause'){ tone(523, t, 0.12, 'sine', 0.2); tone(392, t + 0.12, 0.18, 'sine', 0.2); }
       else if(kind === 'sd'){ tone(220, t, 0.16, 'sawtooth', 0.1); tone(330, t + 0.17, 0.16, 'sawtooth', 0.1); tone(440, t + 0.34, 0.55, 'sawtooth', 0.12, 880); }
       else if(kind === 'buzz'){ tone(190, t, 0.5, 'sawtooth', 0.14, 120); tone(95, t, 0.5, 'square', 0.07); }
+      else if(kind === 'horn'){ tone(233, t, 0.9, 'sawtooth', 0.12); tone(349, t, 0.9, 'square', 0.06); }
       else if(kind === 'win'){ [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * 0.12, i === 3 ? 0.5 : 0.22, 'triangle', 0.25)); }
     }catch(e){}
   }
@@ -728,11 +811,21 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
     hold.className = 'hold off'; hold.id = 'hold';
     hold.style.left = (TIMER_BOX.x - B.minX) + 'px'; hold.style.top = (TIMER_BOX.y - B.minY) + 'px';
     hold.style.width = TIMER_BOX.w + 'px'; hold.style.height = TIMER_BOX.h + 'px';
-    hold.setAttribute('aria-label', 'Five-second hold timer. Click to restart it after a catch.');
-    hold.innerHTML = '<span class="hold-top"><span class="hold-lbl">Hold timer</span><span class="hold-hint"></span></span>' +
-      '<span class="hold-num">5.000</span><span class="hold-bar"><i></i></span>';
-    hold.addEventListener('click', () => restartTimer());
+    hold.setAttribute('aria-label', 'Round clock. Before a round, click to change its length.');
+    hold.innerHTML = '<span class="hold-top"><span class="hold-lbl">Round clock</span><span class="hold-hint"></span></span>' +
+      '<span class="hold-num">2:00</span><span class="hold-bar"><i></i></span>';
+    hold.addEventListener('click', cycleLength);
     map.appendChild(hold);
+    const nb = document.createElement('button');
+    nb.className = 'noise off'; nb.id = 'noise';
+    nb.style.left = (NOISE_BOX.x - B.minX) + 'px'; nb.style.top = (NOISE_BOX.y - B.minY) + 'px';
+    nb.style.width = NOISE_BOX.w + 'px'; nb.style.height = NOISE_BOX.h + 'px';
+    nb.setAttribute('aria-label', 'Noise meter. Click for settings.');
+    nb.innerHTML = '<span class="noise-top"><span class="noise-lbl">Noise</span><span class="noise-hint"></span></span>' +
+      '<span class="noise-word">Off</span><span class="meter"><i></i><b></b></span>';
+    nb.addEventListener('click', openNoise);
+    map.appendChild(nb);
+    drawNoise();
     seatEls = L.map(([x,y], i) => {
       const b = document.createElement('button');
       b.className = 'seat';
@@ -758,14 +851,15 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
     if(!G.seats[i]) return;
     if(isOut(G,i)){
       delete G.out[String(i)];
-      if(G.phase === 'ended' && aliveIdx(G).length > 1) G.phase = 'playing';
+      if(G.phase === 'ended' && !G.timeUp && aliveIdx(G).length > 1) resumeAfterEnd();
       sfx('back'); toast(firstName(G.seats[i]) + ' is back in.');
     } else {
       if(G.phase === 'lobby'){ toast('Start the game first (Space), then click a desk to put that student out.'); return; }
-      // Eliminating while paused is allowed: pause, make the call, then resume.      if(G.phase === 'ended'){ toast('This round is over. Restart for a new round.'); return; }
+      // Eliminating while paused is allowed: pause, make the call, then resume.
+      if(G.phase === 'ended'){ toast('This round is over. Restart for a new round.'); return; }
       G.seq += 1; G.out[String(i)] = G.seq;
-      T.mode = 'idle'; T.left = HOLD_MS; // ball goes to someone new
-      if(aliveIdx(G).length <= 1){ G.phase = 'ended'; sfx('win'); } else sfx('out');
+      if(aliveIdx(G).length <= 1){ stopClock(); G.phase = 'ended'; sfx('win'); }
+      else { sfx('out'); toast(firstName(G.seats[i]) + ' is out and is now a referee.'); }
     }
     pop(i); render(); save();
   }
@@ -774,17 +868,18 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
   function start(){
     if(G.phase !== 'lobby') return;
     if(seatedIdx(G).length < 2){ toast('Seat at least two students first (Edit seats or Import chart).'); return; }
-    closeRules(); G.sd = null; HOLD_MS = 5000; G.phase = 'playing'; T.mode = 'held'; T.left = HOLD_MS; sfx('start'); render(); save();
+    closeRules(); G.sd = null; G.timeUp = false; G.left = roundLen(); G.endAt = Date.now() + G.left;
+    G.phase = 'playing'; NZ.graceUntil = performance.now() + 1500; sfx('start'); render(); save();
   }
   function togglePause(){
-    if(G.phase === 'playing'){ G.phase = 'paused'; sfx('pause'); }
-    else if(G.phase === 'paused'){ G.phase = 'playing'; sfx('start'); }
+    if(G.phase === 'playing'){ stopClock(); G.phase = 'paused'; G.noise = false; sfx('pause'); }
+    else if(G.phase === 'paused'){ G.endAt = Date.now() + G.left; G.phase = 'playing'; G.noise = false; NZ.graceUntil = performance.now() + 1500; sfx('start'); }
     else return;
     render(); save();
   }
-  function endRound(){ if(G.phase !== 'playing' && G.phase !== 'paused') return; G.phase = 'ended'; render(); save(); }
+  function endRound(){ if(G.phase !== 'playing' && G.phase !== 'paused') return; stopClock(); G.phase = 'ended'; render(); save(); }
   function doRestart(){
-    G.out = {}; G.seq = 0; G.phase = 'lobby'; G.round += 1; render(); save();
+    G.out = {}; G.seq = 0; G.phase = 'lobby'; G.round += 1; G.timeUp = false; G.noise = false; G.left = roundLen(); G.endAt = 0; render(); save();
     toast('Round ' + G.round + ' is ready. Press Space to start.');
   }
   function restart(){
@@ -798,7 +893,7 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
     const last = keys.reduce((a,b) => G.out[b] > G.out[a] ? b : a);
     const i = Number(last);
     delete G.out[last];
-    if(G.phase === 'ended' && aliveIdx(G).length > 1) G.phase = 'playing';
+    if(G.phase === 'ended' && !G.timeUp && aliveIdx(G).length > 1) resumeAfterEnd();
     sfx('back'); pop(i); render(); save();
     toast(firstName(G.seats[i] || 'Student') + ' is back in.');
   }
@@ -838,56 +933,181 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
   $('#soundBtn').addEventListener('click', () => { setSound(!soundOn); if(soundOn) sfx('back'); });
   setSound(soundOn);
 
-  // ---- hold timer ----
-  // idle: waiting for a catch; running: counting down; held: frozen while the game is paused; expired: hit zero.
-  const T = { mode:'idle', endAt:0, left:HOLD_MS, raf:0 };
-  function timerColor(ms){
-    // green (full) -> orange (halfway) -> red (zero)
-    const p = Math.max(0, Math.min(1, ms / HOLD_MS));
-    const hue = p > 0.5 ? 30 + (p - 0.5) / 0.5 * (135 - 30) : (p / 0.5) * 30;
-    return 'hsl(' + hue.toFixed(1) + ' 78% 50%)';
+  // ---- round clock ----
+  // Counts down while playing, stops on pause. G.left = time left when stopped; G.endAt = when it hits 0:00.
+  let clockRaf = 0;
+  function msLeft(){ return G.phase === 'playing' && G.endAt ? Math.max(0, G.endAt - Date.now()) : Math.max(0, G.left); }
+  function stopClock(){ if(G.endAt){ G.left = Math.max(0, G.endAt - Date.now()); G.endAt = 0; } }
+  // Bringing someone back after the last out reopens the round where the clock stopped.
+  function resumeAfterEnd(){ G.phase = 'paused'; toast('Round reopened and paused. Press Space to play on.'); }
+  function clockColor(ms){
+    if(ms > 30000) return 'hsl(135 62% 44%)';
+    if(ms > 10000) return 'hsl(32 85% 50%)';
+    return 'hsl(2 75% 52%)';
   }
-  function drawTimer(){
+  function cycleLength(){
+    if(G.phase !== 'lobby'){ toast(G.phase === 'ended' ? 'Restart for a new round, then click the clock to change its length.' : 'Change the round length before the round starts.'); return; }
+    const k = ROUND_CHOICES.indexOf(roundLen());
+    const next = ROUND_CHOICES[(k + 1) % ROUND_CHOICES.length];
+    store.set('sb306-round-ms', next); G.left = next; save(); drawClock();
+    toast('Rounds are ' + clockText(next) + ' long.');
+  }
+  function drawClock(){
     const el = document.getElementById('hold');
     if(!el) return;
-    const ms = T.mode === 'running' ? Math.max(0, T.endAt - performance.now()) : T.left;
-    el.querySelector('.hold-num').textContent = (ms / 1000).toFixed(3);
-    el.style.setProperty('--hc', timerColor(ms));
-    el.querySelector('.hold-bar i').style.transform = 'scaleX(' + (ms / HOLD_MS).toFixed(4) + ')';
-    const off = G.phase === 'lobby' || G.phase === 'ended';
-    el.className = 'hold ' + T.mode + (off ? ' off' : '');
+    const ms = G.phase === 'lobby' ? roundLen() : msLeft(), full = G.phase === 'lobby' ? roundLen() : (roundLen() || 1);
+    el.querySelector('.hold-num').textContent = clockText(ms);
+    el.style.setProperty('--hc', G.phase === 'lobby' ? 'var(--tile-num)' : clockColor(ms));
+    el.querySelector('.hold-bar i').style.transform = 'scaleX(' + Math.min(1, ms / full).toFixed(4) + ')';
+    const cls = G.phase === 'lobby' ? 'lobby' : G.phase === 'paused' ? 'held' : G.phase === 'ended' ? (G.timeUp ? 'done' : 'off') :
+      ms <= 10000 ? 'last' : 'running';
+    if(el.dataset.cls !== cls){ el.dataset.cls = cls; el.className = 'hold ' + cls; }
     el.querySelector('.hold-hint').textContent =
-      off ? (G.phase === 'lobby' ? 'Starts with the game' : 'Round over') :
-      T.mode === 'running' ? 'Enter or click to restart' :
-      T.mode === 'held' ? 'Paused' :
-      T.mode === 'expired' ? 'Time’s up! Click their desk to put them out' :
-      'Press Enter when someone catches';
+      G.phase === 'lobby' ? 'Click to change length' :
+      G.phase === 'paused' ? (G.noise ? 'Too loud! Space to resume' : 'Paused') :
+      G.phase === 'ended' ? (G.timeUp ? 'Time!' : 'Round over') : 'Space pauses';
   }
-  function tick(){
-    T.raf = 0;
-    if(T.mode !== 'running') return;
-    if(performance.now() >= T.endAt){ T.mode = 'expired'; T.left = 0; sfx('buzz'); drawTimer(); return; }
-    drawTimer();
-    T.raf = requestAnimationFrame(tick);
+  function clockTick(){
+    clockRaf = 0;
+    if(G.phase !== 'playing') return;
+    if(msLeft() <= 0){ timeUp(); return; }
+    drawClock();
+    clockRaf = requestAnimationFrame(clockTick);
   }
-  function runTimer(ms){
-    T.mode = 'running'; T.endAt = performance.now() + ms;
-    if(!T.raf) T.raf = requestAnimationFrame(tick);
-    drawTimer();
+  function timeUp(){
+    G.left = 0; G.endAt = 0; G.timeUp = true; G.phase = 'ended';
+    sfx('horn'); setTimeout(() => sfx('win'), 700);
+    render(); save();
   }
-  function restartTimer(){
-    if(G.phase === 'paused'){ toast('The game is paused. Press Space to resume.'); return; }
-    if(G.phase !== 'playing'){ toast('Start the game first (Space).'); return; }
-    runTimer(HOLD_MS);
+  function syncClock(){
+    drawClock();
+    if(G.phase === 'playing' && !clockRaf) clockRaf = requestAnimationFrame(clockTick);
   }
-  // Keep the timer in step with the game: freezes on pause, picks up where it left off on resume.
-  function syncTimer(){
-    if(G.phase === 'playing'){ if(T.mode === 'held') runTimer(T.left); }
-    else if(G.phase === 'paused'){
-      if(T.mode === 'running'){ T.left = Math.max(0, T.endAt - performance.now()); T.mode = 'held'; }
+
+  // ---- noise meter ----
+  // Level 0–100 from the microphone (about -70 dB to -10 dB). Over the line for a moment while
+  // playing = "Too loud!": the game freezes (if set) and the teacher makes the call.
+  const NS = Object.assign({ on:false, deviceId:'', line:55, freeze:true }, store.get('sb306-noise') || {});
+  const NZ = { stream:null, ctx:null, an:null, buf:null, timer:0, level:0, shown:0, overSince:0, graceUntil:0, loudUntil:0, measuring:null };
+  const saveNS = () => store.set('sb306-noise', NS);
+  async function micStart(){
+    micStop();
+    const audio = { echoCancellation:false, noiseSuppression:false, autoGainControl:false };
+    if(NS.deviceId) audio.deviceId = { exact: NS.deviceId };
+    let stream;
+    try{ stream = await navigator.mediaDevices.getUserMedia({ audio }); }
+    catch(e){
+      if(NS.deviceId && e && e.name === 'OverconstrainedError'){ NS.deviceId = ''; saveNS(); return micStart(); }
+      throw e;
     }
-    else { T.mode = 'idle'; T.left = HOLD_MS; }
-    drawTimer();
+    NZ.stream = stream;
+    NZ.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if(NZ.ctx.state === 'suspended') await NZ.ctx.resume().catch(() => {});
+    NZ.an = NZ.ctx.createAnalyser(); NZ.an.fftSize = 2048;
+    NZ.buf = new Float32Array(NZ.an.fftSize);
+    NZ.ctx.createMediaStreamSource(stream).connect(NZ.an);
+    NZ.graceUntil = performance.now() + 1000;
+    NZ.timer = setInterval(sample, 50);
+  }
+  function micStop(){
+    clearInterval(NZ.timer); NZ.timer = 0;
+    if(NZ.stream) NZ.stream.getTracks().forEach(t => t.stop());
+    if(NZ.ctx) NZ.ctx.close().catch(() => {});
+    NZ.stream = NZ.ctx = NZ.an = null; NZ.level = NZ.shown = 0; NZ.overSince = 0;
+  }
+  function sample(){
+    if(!NZ.an) return;
+    if(NZ.ctx.state === 'suspended') NZ.ctx.resume().catch(() => {});
+    NZ.an.getFloatTimeDomainData(NZ.buf);
+    let sum = 0; for(let i = 0; i < NZ.buf.length; i++) sum += NZ.buf[i] * NZ.buf[i];
+    const db = 20 * Math.log10(Math.sqrt(sum / NZ.buf.length) + 1e-9);
+    NZ.level = Math.max(0, Math.min(100, (db + 70) / 60 * 100));
+    NZ.shown = NZ.level > NZ.shown ? NZ.level : NZ.shown * 0.85 + NZ.level * 0.15;   // fast up, slow down
+    if(NZ.measuring) NZ.measuring.push(NZ.level);
+    const now = performance.now();
+    const ignore = now < NZ.graceUntil || now - lastSfx < 1500;
+    if(NZ.level > NS.line && !ignore){
+      if(!NZ.overSince) NZ.overSince = now;
+      if(now - NZ.overSince >= 250){ NZ.overSince = 0; tooLoud(); }
+    } else NZ.overSince = 0;
+    drawNoise();
+  }
+  function tooLoud(){
+    NZ.loudUntil = performance.now() + 2000;
+    if(G.phase !== 'playing') return;
+    if(NS.freeze){
+      stopClock(); G.phase = 'paused'; G.noise = true; sfx('buzz'); render(); save();
+    } else sfx('buzz');
+  }
+  function drawNoise(){
+    const el = document.getElementById('noise');
+    const live = !!NZ.an, loud = performance.now() < NZ.loudUntil;
+    if(el){
+      el.className = 'noise' + (!NS.on || !live ? ' off' : loud ? ' loud' : live && NZ.shown > NS.line * 0.8 ? ' warm' : '');
+      el.querySelector('.noise-word').textContent = !NS.on ? 'Off' : !live ? 'Click to start' : loud ? 'Too loud!' : 'Quiet';
+      el.querySelector('.noise-hint').textContent = !NS.on ? 'Click to set up' : !live ? 'Microphone not on' : NS.freeze ? 'Freezes the game' : 'Warning only';
+      el.querySelector('.meter i').style.transform = 'scaleX(' + (NS.on ? NZ.shown / 100 : 0).toFixed(3) + ')';
+      el.querySelector('.meter b').style.left = NS.line + '%';
+      el.querySelector('.meter b').style.display = NS.on ? '' : 'none';
+    }
+    const pv = $('#nPreview');
+    if(pv && $('#noiseDialog').open){
+      pv.querySelector('i').style.transform = 'scaleX(' + (NZ.shown / 100).toFixed(3) + ')';
+      pv.querySelector('b').style.left = NS.line + '%';
+      pv.classList.toggle('loud', NZ.shown > NS.line);
+    }
+  }
+  function micError(e){
+    const name = e && e.name;
+    return name === 'NotAllowedError' ? 'The browser blocked the microphone. Click the lock or camera icon in the address bar, allow the microphone, then try again.'
+      : name === 'NotFoundError' ? 'No microphone found. Plug it in and try again.'
+      : 'The microphone didn’t start (' + (name || 'error') + '). Try another microphone or reload the page.';
+  }
+  async function fillMics(){
+    const ms = $('#micSelect');
+    try{
+      const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+      ms.innerHTML = '';
+      const def = document.createElement('option'); def.value = ''; def.textContent = 'Default microphone'; ms.appendChild(def);
+      devs.forEach((d, k) => { if(!d.deviceId || d.deviceId === 'default') return; const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || 'Microphone ' + (k + 1); ms.appendChild(o); });
+      ms.value = [...ms.options].some(o => o.value === NS.deviceId) ? NS.deviceId : '';
+    }catch(e){}
+  }
+  async function turnOn(){
+    const err = $('#nErr'); err.hidden = true;
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ err.textContent = 'This browser can’t use a microphone here.'; err.hidden = false; return false; }
+    try{ await micStart(); NS.on = true; saveNS(); await fillMics(); drawNoise(); return true; }
+    catch(e){ err.textContent = micError(e); err.hidden = false; NS.on = false; saveNS(); drawNoise(); return false; }
+  }
+  function openNoise(){
+    const d = $('#noiseDialog');
+    $('#nLine').value = NS.line; $('#nFreeze').checked = NS.freeze; $('#nErr').hidden = true;
+    $('#nMeasureNote').textContent = 'Everyone silent for 3 seconds; the line goes just above it.';
+    if(!d.open) d.showModal();
+    if(!NZ.an) turnOn(); else fillMics();
+  }
+  $('#micSelect').addEventListener('change', async e => { NS.deviceId = e.target.value; saveNS(); await turnOn(); });
+  $('#nLine').addEventListener('input', e => { NS.line = Number(e.target.value); saveNS(); drawNoise(); });
+  $('#nFreeze').addEventListener('change', e => { NS.freeze = e.target.checked; saveNS(); drawNoise(); });
+  $('#nMeasure').addEventListener('click', async () => {
+    if(!NZ.an && !(await turnOn())) return;
+    const note = $('#nMeasureNote'), btn = $('#nMeasure');
+    btn.disabled = true; note.textContent = 'Listening… stay silent.'; NZ.measuring = [];
+    setTimeout(() => {
+      const v = (NZ.measuring || []).sort((a, b) => a - b); NZ.measuring = null; btn.disabled = false;
+      if(!v.length){ note.textContent = 'Didn’t hear anything. Check the microphone.'; return; }
+      const quiet = v[Math.floor(v.length * 0.95)];
+      NS.line = Math.max(10, Math.min(95, Math.round(quiet + 12))); saveNS();
+      $('#nLine').value = NS.line; drawNoise();
+      note.textContent = 'Done. The line is just above your quiet room. Nudge it if it trips too easily.';
+    }, 3000);
+  });
+  $('#nOff').addEventListener('click', () => { micStop(); NS.on = false; saveNS(); drawNoise(); $('#noiseDialog').close(); toast('Noise meter off.'); });
+  $('#nDone').addEventListener('click', () => $('#noiseDialog').close());
+  // The browser needs a click or key press before it will listen; pick the meter back up on the first one.
+  if(NS.on){
+    const resume = () => { document.removeEventListener('pointerdown', resume, true); document.removeEventListener('keydown', resume, true); if(NS.on && !NZ.an) micStart().catch(() => drawNoise()); };
+    document.addEventListener('pointerdown', resume, true); document.addEventListener('keydown', resume, true);
   }
 
   // ---- rules screen ----
@@ -900,14 +1120,6 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
 
   // ---- sudden death ----
   function sdTwist(){ return SD_TWISTS.find(t => t.id === G.sd) || null; }
-  // The 3-second twist shortens the hold timer for the rest of the round.
-  function applyHold(){
-    const ms = G.sd === 'three' ? 3000 : 5000;
-    if(ms === HOLD_MS) return;
-    HOLD_MS = ms;
-    if(T.mode === 'running') runTimer(ms);
-    else if(T.mode !== 'expired') T.left = ms;
-  }
   let sdHide;
   function showSd(tw){
     const el = $('#sd');
@@ -924,7 +1136,7 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
     sfx('sd'); render(); save(); showSd(tw);
   }
 
-  const ACTIONS = { start, pause: togglePause, end: endRound, restart, undo, present: togglePresent, rules: toggleRules, sd: suddenDeath };
+  const ACTIONS = { start, pause: togglePause, end: endRound, restart, undo, present: togglePresent, rules: toggleRules, sd: suddenDeath, noise: openNoise };
 
   // ---- move seats: swap two students, or move one to an empty desk (this game only) ----
   // Outs, points and turns stay with the student. Switchboard and the seating chart don't change.
@@ -978,12 +1190,12 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
     if(k === 'v' && !e.ctrlKey && !e.metaKey){ e.preventDefault(); setMove(true); return; }
     if((e.ctrlKey || e.metaKey) && k !== 'z') return;
     if(rulesOpen() && (k === 'escape' || k === 'r')){ e.preventDefault(); closeRules(); return; }
-    if(k === 'enter' || k === 't'){ if(rulesOpen()) return; e.preventDefault(); restartTimer(); return; }
     if(k === 'r'){ e.preventDefault(); openRules(); return; }
     if(k === ' '){ e.preventDefault(); const wasOpen = rulesOpen(); closeRules(); if(G.phase === 'lobby') start(); else if(!wasOpen) togglePause(); }
     else if(k === 'z'){ e.preventDefault(); undo(); }
     else if(k === 'f'){ e.preventDefault(); togglePresent(); }
     else if(k === 'd'){ e.preventDefault(); suddenDeath(); }
+    else if(k === 'n'){ e.preventDefault(); openNoise(); }
     else if(k === 'm'){ setSound(!soundOn); toast(soundOn ? 'Sound on' : 'Sound off'); }
     else if(k === 'escape' && host.classList.contains('present') && !fsEl()){ exitPresent(); }
   });
@@ -1044,21 +1256,22 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
   // ---- render ----
   function render(){
     try{ queueMicrotask(markMove); }catch(e){}
-    fillClassSelect(); buildMap(); applyHold();
+    fillClassSelect(); buildMap();
     sel.value = G.classKey;
     const alive = aliveIdx(G), pl = places(G), seated = seatedIdx(G).length;
     const winner = G.phase === 'ended' && alive.length === 1 ? alive[0] : -1;
+    const timeWin = G.phase === 'ended' && G.timeUp;
     const busy = G.phase === 'playing' || G.phase === 'paused';
 
     seatEls.forEach((el, i) => {
       const name = G.seats[i], out = name && isOut(G,i);
-      el.className = 'seat' + (name ? ' occupied' : '') + (out ? ' out' : '') + (i === winner ? ' winner' : '');
+      el.className = 'seat' + (name ? ' occupied' : '') + (out ? ' out' : '') + (i === winner || (timeWin && name && !out) ? ' winner' : '');
       el.innerHTML = (name ? '<span class="np">' + plateHTML(name) + '</span>' : MONITOR_SVG) +
         '<span class="num">' + pad2(i+1) + '</span>';
       if(!name){ el.setAttribute('aria-label', 'Desk ' + (i+1) + ', open seat'); el.tabIndex = -1; el.removeAttribute('title'); return; }
       el.tabIndex = 0; el.title = name;
-      if(out){ const p=document.createElement('span'); p.className='place'; p.textContent = ordinal(pl.map[i]); el.appendChild(p); }
-      el.setAttribute('aria-label', 'Desk ' + (i+1) + ', ' + name + (out ? ', out. Click to bring back.' : ', in. Click to put out.'));
+      if(out){ const p=document.createElement('span'); p.className='place ref'; p.textContent = 'REF'; el.appendChild(p); }
+      el.setAttribute('aria-label', 'Desk ' + (i+1) + ', ' + name + (out ? ', out (' + ordinal(pl.map[i]) + '), referee. Click to bring back.' : ', in. Click to put out.'));
     });
     fitNames(map);
 
@@ -1094,6 +1307,8 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
     // banner
     const ban = $('#banner');
     if(winner >= 0){ ban.hidden=false; ban.className='banner win'; ban.textContent = G.seats[winner] + ' wins round ' + G.round + '!'; }
+    else if(timeWin){ ban.hidden=false; ban.className='banner win'; ban.textContent = 'Time! ' + alive.length + (alive.length === 1 ? ' player wins' : ' players win') + ' round ' + G.round + '!'; }
+    else if(G.phase === 'paused' && G.noise){ ban.hidden=false; ban.className='banner hush'; ban.textContent = 'Too loud! Everyone freeze.'; }
     else if(G.phase === 'ended'){ ban.hidden=false; ban.className='banner'; ban.textContent = 'Round over. ' + alive.length + ' made it to the end.'; }
     else if(G.phase === 'paused'){ ban.hidden=false; ban.className='banner'; ban.textContent = 'Paused. Everyone freeze.'; }
     else if(G.phase === 'playing' && (G.sd || (alive.length === 2 && seated > 2))){
@@ -1126,7 +1341,7 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
     $('#dOf').textContent = '/ ' + seated;
     $('#dLast').textContent = pl.order.length ? shortName(G.seats[pl.order[0]]) + ' (' + ordinal(pl.map[pl.order[0]]) + ')' : '—';
 
-    syncTimer();
+    syncClock();
     requestAnimationFrame(fit);
   }
 

@@ -270,7 +270,7 @@ button{ font-family:inherit; }
 </dialog>
 
 <div id="stage" hidden>
-  <iframe id="frame" title="Game" allow="fullscreen; autoplay"></iframe>
+  <iframe id="frame" title="Game" allow="fullscreen; autoplay; microphone"></iframe>
 </div>
 <button id="back" type="button" hidden aria-label="Back to all games">
   <svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/></svg>
@@ -473,7 +473,7 @@ function makeSynthwave(ctx, out){
 
   const GAMES = [
     { id:'silent-ball', store:'sb306', file:'games/silent-ball.html', name:'Silent Ball',
-      desc:'Toss the ball without making a sound. Talk, drop a good pass or throw a bad one, and you’re out. Last one in wins.' },
+      desc:'Toss the ball without making a sound. Talk, drop a good pass or throw a bad one, and you’re out and become a referee. Still in at the buzzer? You win.' },
     { id:'hot-potato', store:'hp306', file:'games/hot-potato.html', name:'Hot Potato',
       desc:'Pass the ball to the next person while the fuse burns. Nobody knows when it will boom.' },
     { id:'four-corners', store:'fc306', file:'games/four-corners.html', name:'Four Corners',
