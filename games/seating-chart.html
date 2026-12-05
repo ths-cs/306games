@@ -1,0 +1,2126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seating Chart</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root{
+  --blueprint-bg: #121212;      /* Black — canvas background */
+  --blueprint-line: #333333;    /* Dark Gray — minor grid lines */
+  --blueprint-line-strong: #707070; /* Medium Gray — major grid lines & desk borders */
+  --paper: #D9D9D9;             /* Light Gray — nameplate/card background */
+  --paper-shadow: rgba(0,0,0,0.35);
+  --ink: #121212;               /* Black — text on light backgrounds */
+  --accent: #9E1B32;            /* Crimson — primary actions & highlights */
+  --accent-dark: #7A1527;       /* Darker crimson — hover state */
+  --danger: #7A1527;            /* Darker crimson — remove/unassign actions */
+  --panel-bg: #333333;          /* Dark Gray — header/toolbar/sidebar */
+  --panel-border: #707070;      /* Medium Gray — borders */
+  --text-light: #EDEDED;        /* Near-white — text on dark backgrounds */
+  --text-muted: #A8A8A8;        /* Medium-light gray — secondary text */
+  --tile: #2B2B2B;              /* Empty desk tile */
+  --tile-edge: #404040;         /* Empty desk outline */
+  --tile-num: #8C8C8C;          /* Station number on an empty desk */
+  --floor: #161616;             /* Room floor */
+  --field-bg: #1C1C1C;          /* Text boxes and lists inside pop-ups */
+  --danger-text: #F2B8C2;       /* Light crimson — text on destructive buttons */
+}
+
+  * { box-sizing: border-box; }
+  html,body { height:100%; }
+  body{
+    margin:0;
+    font-family:'Google Sans Flex', system-ui, sans-serif;
+    background: var(--panel-bg);
+    color: var(--text-light);
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+  button{ font-family: inherit; }
+  button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .app{ display:flex; flex-direction:column; height:100%; }
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 14px 20px;
+    background: var(--panel-bg);
+    border-bottom:1px solid var(--panel-border);
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand-mark{
+    width:34px; height:34px; border-radius:50%;
+    border:2px solid var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    /* color: var(--accent); */
+    flex-shrink:0;
+    line-height: 1; /* Prevents the vertical font leading from pushing it down */
+  }
+  .brand h1{
+    font-family:'Google Sans Flex', system-ui, sans-serif;
+    font-size:24px; font-weight:700; letter-spacing:.01em;
+    margin:0; color:var(--text-light);
+  }
+  .class-controls{ display:flex; align-items:center; gap:8px; }
+  select#classSelect{
+    background: var(--panel-bg);
+    color: var(--text-light);
+    border:1px solid var(--panel-border);
+    border-radius:6px;
+    padding:8px 10px;
+    font-size:14px;
+    font-family:'Google Sans Flex', system-ui, sans-serif;
+    max-width:180px;
+  }
+
+  .btn{
+    background: var(--panel-bg);
+    color: var(--text-light);
+    border:1px solid var(--panel-border);
+    border-radius:6px;
+    padding:8px 12px;
+    font-size:13px;
+    cursor:pointer;
+    white-space:nowrap;
+    transition: background .15s ease, border-color .15s ease;
+  }
+  .btn:hover{ border-color: var(--accent); }
+  .btn.primary{ background: var(--accent); border-color: var(--accent); color:#FFFFFF; font-weight:600; }
+  .btn.primary:hover{ background: var(--accent-dark); border-color: var(--accent-dark); }
+  .btn.danger{ color: var(--danger-text); border-color: var(--accent); }
+  .btn.danger:hover{ background: var(--accent); color:#FFFFFF; }
+  .btn.danger:hover{ border-color: var(--danger); }
+  .btn.active{ background: var(--accent); border-color: var(--accent); color: #FFF; }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    padding: 10px 20px;
+    background: var(--panel-bg);
+    border-bottom:1px solid var(--panel-border);
+  }
+  .toolbar .spacer{ flex:1; }
+  .deskCount{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color: var(--text-muted);
+    letter-spacing:.02em;
+  }
+
+  /* ---------- Workspace ---------- */
+  .workspace{
+    flex:1;
+    display:flex;
+    min-height:0;
+  }
+  .canvas-wrap{
+    flex:1;
+    overflow:auto;
+    position:relative;
+  }
+  .canvas{
+    position:relative;
+    min-width:1650px;
+    min-height:950px;
+    width:max-content;
+    transition: transform 0.25s ease;
+    background-color: var(--floor);
+    background-image: radial-gradient(circle, #2E2E2E 1px, transparent 1.4px);
+    background-size: 25px 25px;
+  }
+  .canvas-empty-msg{
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    color: var(--blueprint-line-strong);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:14px;
+    text-align:center;
+    border:1px dashed var(--blueprint-line-strong);
+    padding:18px 26px;
+    border-radius:6px;
+    pointer-events:none;
+  }
+
+  /* ---------- Desks ---------- */
+  .desk{
+    position:absolute;
+    width:130px;
+    height:84px;
+    border-radius:6px;
+    background: var(--tile);
+    box-shadow: inset 0 0 0 1px var(--tile-edge), 0 3px 0 rgba(0,0,0,.55);
+  }
+  .desk:hover{ box-shadow: inset 0 0 0 1px var(--text-muted), 0 3px 0 rgba(0,0,0,.55); }
+  .desk.occupied{
+    background: var(--paper);
+    box-shadow: inset 0 0 0 1px #BDBDBD, 0 3px 0 rgba(0,0,0,.55);
+  }
+  .desk.occupied:hover{ box-shadow: inset 0 0 0 2px var(--accent), 0 3px 0 rgba(0,0,0,.55); }
+  .desk.occupied::before{
+    content:'';
+    position:absolute; left:0; top:0; bottom:0;
+    width:6px;
+    background: var(--accent);
+    border-radius:6px 0 0 6px;
+    z-index:2;
+    pointer-events:none;
+  }
+
+  /* Station number, bottom-right like the Switchboard map */
+  .desk-number{
+    position:absolute; right:7px; bottom:4px;
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:500;
+    font-size:14px;
+    color: var(--tile-num);
+    z-index:2;
+    pointer-events:none;
+  }
+  .desk.occupied .desk-number{ color:#7A7A7A; font-size:12px; }
+
+  /* Move/remove strip — appears on hover so the tile stays solid */
+  .desk-handle{
+    position:absolute; top:0; left:0; right:0;
+    height:20px;
+    background: rgba(18,18,18,.85);
+    border-radius:6px 6px 0 0;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 4px 0 8px;
+    cursor:grab;
+    touch-action:none;
+    user-select:none;
+    opacity:0;
+    transition: opacity .12s ease;
+    z-index:3;
+  }
+  .desk:hover .desk-handle, .desk:focus-within .desk-handle{ opacity:1; }
+  @media (hover: none){ .desk-handle{ opacity:1; } }
+  .desk-handle:active{ cursor:grabbing; }
+  .desk-dots{ color: rgba(255,255,255,0.6); font-size:11px; letter-spacing:1px; }
+  .desk-actions{ display:flex; align-items:center; gap:4px; }
+  .desk-unseat{
+    background:none;
+    border:1px solid #6A6A6A;
+    color:#E0E0E0;
+    font-size:10px;
+    line-height:1;
+    padding:2px 6px;
+    border-radius:3px;
+    cursor:pointer;
+  }
+  .desk-unseat:hover{ background: var(--accent); border-color: var(--accent); color:#fff; }
+  .desk-remove{
+    background:none; border:none; color: rgba(255,255,255,0.75);
+    font-size:15px; line-height:1; cursor:pointer; padding:0 2px;
+  }
+  .desk-remove:hover{ color:#fff; }
+
+  .desk-body{
+    position:absolute; inset:0;
+    border-radius:6px;
+    display:flex; align-items:center; justify-content:center;
+    padding:6px 10px 16px 14px;
+    cursor:grab;
+    transition: background .12s ease, box-shadow .12s ease;
+    z-index:1;
+  }
+  .desk-body.drag-over{
+    background: rgba(158,27,50,0.28);
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .desk-empty-label{
+    color:#585858;
+    display:flex; align-items:center; justify-content:center;
+    pointer-events:none;
+  }
+  .desk-empty-label svg{ display:block; }
+
+  /* Locked layout: desks can't move, but Unseat still works */
+  .app.layout-locked .desk-body{ cursor:default; }
+  .app.layout-locked .desk-handle{ cursor:default; justify-content:flex-end; }
+  .app.layout-locked .desk-dots{ display:none; }
+  .app.layout-locked #addDeskBtn, .app.layout-locked #duplicateBtn{ display:none; }
+  .app.layout-locked .desk:not(.occupied) .desk-handle{ display:none; }
+  .app.layout-locked .desk:not(.occupied):hover{ box-shadow: inset 0 0 0 1px var(--tile-edge), 0 3px 0 rgba(0,0,0,.55); }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; }
+  .btn:disabled:hover{ border-color: var(--panel-border); }
+  .btn.primary:disabled:hover{ background: var(--accent); border-color: var(--accent); }
+  #lockBtn.unlocked{ border-color: var(--accent); color: var(--danger-text); }
+
+  /* Teacher desk: fixed, can't be assigned */
+  .teacher-desk{
+    position:absolute;
+    border-radius:6px;
+    background: var(--tile);
+    box-shadow: inset 0 0 0 2px var(--accent), 0 3px 0 rgba(0,0,0,.55);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:8px;
+    color: var(--text-muted);
+    pointer-events:none;
+    user-select:none;
+  }
+  .teacher-desk svg{ width:34px; height:34px; }
+  .teacher-desk-label{
+    font-family:'Google Sans Flex', system-ui, sans-serif;
+    font-weight:600;
+    font-size:15px;
+    color: var(--text-light);
+  }
+
+  /* Name fills the tile: first name big, rest of name underneath */
+  .nameplate{
+    width:100%; height:100%;
+    display:flex; flex-direction:column; justify-content:center; align-items:flex-start;
+    gap:2px;
+    cursor:grab;
+    color: var(--ink);
+    text-align:left;
+    overflow:hidden;
+  }
+  .nameplate:active{ cursor:grabbing; }
+  .np-first{
+    font-family:'Google Sans Flex', system-ui, sans-serif;
+    font-weight:700;
+    font-size:20px;
+    line-height:1.05;
+    letter-spacing:0;
+    max-width:100%;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .np-last{
+    font-size:12px;
+    font-weight:500;
+    color:#4A4A4A;
+    line-height:1.15;
+    max-width:100%;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+
+  /* ---------- Title block ---------- */
+  .title-block {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    background: rgba(217, 217, 217, 0.95);
+    border: 1px solid var(--blueprint-line-strong);
+    border-radius: 4px;
+    padding: 8px 12px;
+    min-width: 170px;
+    transition: all 0.2s ease-in-out;
+    z-index: 10;
+  }
+  .tb-row{ display:flex; justify-content:space-between; gap:14px; font-size:12px; padding:2px 0; }
+  .tb-label{
+    font-family:'IBM Plex Mono', monospace;
+    color:#5a5a5a;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    font-size:10px;
+    align-self:center;
+  }
+  .tb-row span:last-child{ color: var(--ink); font-weight:600; }
+
+  /* ---------- Roster panel ---------- */
+  .roster-panel{
+    width:230px;
+    flex-shrink:0;
+    background: var(--panel-bg);
+    border-left:1px solid var(--panel-border);
+    padding:16px;
+    overflow-y:auto;
+    transition: margin-right 0.2s ease;
+  }
+  .roster-panel h2{
+    font-family:'Google Sans Flex', system-ui, sans-serif;
+    font-size:14px;
+    margin:0 0 12px 0;
+    color: var(--text-light);
+    display:flex; align-items:center; gap:6px;
+  }
+  #unassignedCount, #droppedCount{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color: var(--text-muted);
+    font-weight:400;
+  }
+  .roster-list{
+    min-height:60px;
+    border-radius:6px;
+    padding:4px;
+    transition: background .12s ease;
+  }
+  .roster-list.drag-over{ background: rgba(158,27,50,0.18); }
+  .roster-chip{
+    background: var(--paper);
+    color: var(--ink);
+    padding:8px 10px;
+    border-radius:5px;
+    border-left:5px solid var(--accent);
+    font-weight:500;
+    margin-bottom:7px;
+    font-size:14px;
+    cursor:grab;
+    box-shadow:0 1px 3px rgba(0,0,0,.25);
+  }
+  .roster-chip:active{ cursor:grabbing; }
+  .dropped-section{
+    margin-top:18px;
+    padding-top:14px;
+    border-top:1px solid var(--panel-border);
+  }
+  .roster-chip.dropped{
+    background: var(--tile);
+    color: var(--text-muted);
+    border-left-color: #6A6A6A;
+    box-shadow:none;
+    font-weight:400;
+  }
+  .dropped-list.drag-over{ background: rgba(255,255,255,0.06); }
+  .nameplate, .roster-chip{ touch-action:none; user-select:none; -webkit-user-select:none; }
+  .drag-source{ opacity:.35; }
+  body.name-dragging, body.name-dragging *{ cursor:grabbing !important; }
+  .drag-ghost{
+    position:fixed;
+    z-index:1000;
+    pointer-events:none;
+    transform: translate(-50%, -50%) rotate(-3deg);
+    background: var(--paper);
+    color: var(--ink);
+    border-left:5px solid var(--accent);
+    border-radius:5px;
+    padding:9px 12px;
+    font-family:'Google Sans Flex', system-ui, sans-serif;
+    font-weight:600;
+    font-size:15px;
+    white-space:nowrap;
+    box-shadow:0 10px 24px rgba(0,0,0,.5);
+  }
+  .roster-empty{
+    color: var(--text-muted);
+    font-size:12.5px;
+    font-style:italic;
+    padding:8px 4px;
+  }
+
+/* ---------- FULLSCREEN/PRESENTATION MODE OVERRIDES ---------- */
+  .app.presentation-mode .topbar,
+  .app.presentation-mode .toolbar,
+  .app.presentation-mode .roster-panel {
+    display: none !important;
+  }
+  .app.presentation-mode .desk-handle { display:none; }
+  .app.presentation-mode .desk-body { cursor:default; }
+  .app.presentation-mode .workspace {
+    position: relative;
+    flex-direction: column; /* Stacks the dashboard bar on top of the canvas */
+  }
+  
+  /* Transform the title-block into a clean top dashboard bar */
+  .app.presentation-mode .title-block {
+    position: sticky; /* Switched from fixed to sticky to naturally push content down */
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    width: 100%;
+    border-radius: 0;
+    border: none;
+    border-bottom: 2px solid var(--blueprint-line-strong);
+    background: var(--paper);
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    padding: 10px 20px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    gap: 40px;
+    z-index: 100; /* Stays firmly on top during scroll/zooms */
+  }
+  
+  .app.presentation-mode .title-block .tb-row {
+    font-size: 15px;
+    gap: 8px;
+    padding: 0;
+  }
+  .app.presentation-mode .title-block .tb-label {
+    font-size: 11px;
+  }
+
+  /* Move the toggle view button dynamically into the title bar container */
+  .app.presentation-mode #toggleViewBtn {
+    margin-left: auto; /* Pushes the toggle button all the way to the right side */
+    background: var(--accent);
+    color: #FFF;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .app.presentation-mode #toggleViewBtn:hover {
+    background: var(--accent-dark);
+    border-color: var(--accent-dark);
+  }
+  
+  .app.presentation-mode .canvas-wrap {
+    margin-top: 0;
+    overflow: hidden;
+    flex: 1;
+    background-color: var(--floor);
+  }
+
+  /* ---------- Modal ---------- */
+  .modal-overlay{
+    display:none;
+    position:fixed; inset:0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    align-items:center; justify-content:center;
+    z-index:50;
+    padding:20px;
+  }
+  .modal-overlay.show{ display:flex; }
+  .modal{
+    background: var(--panel-bg);
+    border:1px solid var(--panel-border);
+    border-top:4px solid var(--accent);
+    border-radius:10px;
+    padding:22px;
+    width:100%; max-width:420px;
+    box-shadow:0 20px 50px rgba(0,0,0,.6);
+  }
+  .modal p code{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    background: var(--field-bg);
+    color: var(--text-light);
+    padding:1px 5px;
+    border-radius:3px;
+  }
+  .modal h3{ margin:0 0 6px 0; font-family:'Google Sans Flex', system-ui, sans-serif; font-size:17px; }
+  .modal p{ margin:0 0 12px 0; font-size:13px; color: var(--text-muted); }
+  .modal textarea, .modal input[type="text"]{
+    width:100%;
+    background: var(--field-bg);
+    border:1px solid var(--panel-border);
+    color: var(--text-light);
+    border-radius:6px;
+    padding:10px;
+    font-family:'Google Sans Flex', system-ui, sans-serif;
+    font-size:14px;
+    resize:vertical;
+  }
+  .modal textarea{ min-height:160px; line-height:1.5; }
+  .modal select{
+    width:100%;
+    background: var(--field-bg);
+    border:1px solid var(--panel-border);
+    color: var(--text-light);
+    border-radius:6px;
+    padding:9px 10px;
+    font-family:'Google Sans Flex', system-ui, sans-serif;
+    font-size:14px;
+  }
+  .modal textarea:focus, .modal input[type="text"]:focus, .modal select:focus, .export-textarea:focus{
+    border-color: var(--accent);
+    outline:none;
+  }
+  .modal ::placeholder{ color:#6E6E6E; }
+  .modal .field-label{
+    display:block; margin:12px 0 6px; font-size:12px; color: var(--text-muted);
+  }
+  .modal-actions{ display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+  .dup-list{ display:flex; flex-direction:column; gap:8px; max-height:220px; overflow-y:auto; }
+  .dup-option{
+    display:flex; align-items:center; gap:8px;
+    background: var(--field-bg); border:1px solid var(--panel-border);
+    border-radius:6px; padding:8px 10px; font-size:14px; cursor:pointer;
+  }
+  .dup-option:hover{ border-color: var(--text-muted); }
+  .dup-option:has(input:checked){ border-color: var(--accent); background: rgba(158,27,50,.18); }
+  .dup-option input{ cursor:pointer; accent-color: var(--accent); }
+  .modal .export-textarea{
+    width:100%; min-height:220px;
+    background: var(--field-bg);
+    border:1px solid var(--panel-border);
+    color: var(--text-light);
+    border-radius:6px;
+    padding:10px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    line-height:1.5;
+    white-space:pre;
+    resize:vertical;
+  }
+  .save-status{
+    font-size:12px;
+    color: var(--text-muted);
+    margin-right:10px;
+  }
+  .save-status.warn{ color:#FFB4A8; }
+  .modal-error{
+    color: var(--danger-text);
+    font-size:12.5px;
+    line-height:1.4;
+    min-height:0;
+    margin-top:8px;
+  }
+  .modal-error:empty{ display:none; }
+  .copy-status{
+    font-size:12px; color: var(--text-light); margin-right:auto;
+    align-self:center;
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 760px){
+    .workspace{ flex-direction:column; }
+    .roster-panel{ width:auto; border-left:none; border-top:1px solid var(--panel-border); max-height:220px; }
+    .canvas-wrap{ height:60vh; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    * { transition:none !important; }
+  }
+
+  /* ---------- Print: whole room on one landscape page ---------- */
+  @page{ size: letter landscape; margin: 0.4in; }
+  @media print{
+    :root{
+      --paper:#ffffff;
+      --panel-bg:#ffffff;
+      --floor:#ffffff;
+      --tile:#ffffff;
+      --tile-edge:#999999;
+      --tile-num:#666666;
+    }
+    *{ -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    html, body{ background:#fff; color:#111; overflow:visible; height:auto; }
+    body, .app, .workspace{ display:block !important; height:auto !important; }
+    .topbar{ background:none; border:none; padding:0 0 6px; }
+    .topbar .class-controls, .toolbar, .roster-panel, .modal-overlay{ display:none !important; }
+    .app.presentation-mode .topbar{ display:flex !important; }
+    .brand h1{ color:#111; }
+
+    /* Class / seated / date as a single line under the title */
+    .title-block, .app.presentation-mode .title-block{
+      position:static !important;
+      display:flex !important; gap:28px; align-items:center;
+      width:auto; min-width:0;
+      background:none !important;
+      border:none !important; border-bottom:1px solid #999 !important;
+      border-radius:0;
+      box-shadow:none !important;
+      padding:0 0 6px !important;
+      margin:0 0 12px;
+    }
+    .title-block .tb-row{ font-size:13px; gap:8px; }
+    .title-block .btn{ display:none !important; }
+
+    .canvas-wrap, .app.presentation-mode .canvas-wrap{ overflow:hidden !important; flex:none; background:#fff; margin:0 auto; }
+    .canvas{ min-width:0 !important; min-height:0 !important; background:#fff !important; transition:none !important; }
+    .desk, .desk.occupied{ box-shadow: inset 0 0 0 1px #999; }
+    .desk.occupied{ background:#F2F2F2; }
+    .desk-handle, .drag-ghost{ display:none !important; }
+    .teacher-desk{ box-shadow: inset 0 0 0 2px #555; }
+    .teacher-desk-label{ color:#111; }
+  }
+  .canvas-wrap.fit-edit{ overflow:hidden; }
+</style>
+</head>
+<body>
+<div class="app layout-locked" id="appWrapper">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">☷</span>
+      <h1>306 Seating Chart</h1>
+    </div>
+    <div class="class-controls">
+      <select id="classSelect" aria-label="Select class"></select>
+      <button class="btn" id="newClassBtn">+ New Class</button>
+    </div>
+  </header>
+
+  <div class="toolbar" id="mainToolbar">
+    <button class="btn" id="lockBtn" aria-pressed="true" title="Unlock to move or add desks">🔒 Layout Locked</button>
+    <button class="btn primary" id="addDeskBtn">+ Add Desk</button>
+    <button class="btn" id="shuffleBtn">Shuffle Seats</button>
+    <button class="btn" id="clearSeatsBtn">Clear Seats</button>
+    <button class="btn" id="importBtn">Import Roster</button>
+    <button class="btn" id="clearRosterBtn">Clear Roster</button>
+    <button class="btn" id="duplicateBtn">Duplicate Layout</button>
+    <button class="btn" id="exportBtn">Export Setup</button>
+    <button class="btn" id="importSetupBtn">Import Setup</button>
+    <button class="btn" id="printBtn">Print</button>
+    <button class="btn" id="toggleViewBtn">📺 Fullscreen View</button>
+    <div class="spacer"></div>
+    <span class="save-status" id="saveStatus" aria-live="polite"></span>
+    <span class="deskCount" id="deskCountLabel"></span>
+  </div>
+
+  <div class="workspace">
+    <div class="canvas-wrap">
+      <div class="canvas" id="canvas">
+      </div>
+      <div class="title-block" id="titleBlock">
+        <div class="tb-row"><span class="tb-label">Class</span><span id="tbClass">—</span></div>
+        <div class="tb-row"><span class="tb-label">Seated</span><span id="tbSeats">0 / 0</span></div>
+        <div class="tb-row"><span class="tb-label">Date</span><span id="tbDate">—</span></div>
+      </div>
+    </div>
+    <aside class="roster-panel">
+      <h2>Unassigned <span id="unassignedCount"></span></h2>
+      <div class="roster-list" id="rosterList"></div>
+      <div class="dropped-section" id="droppedSection">
+        <h2>Dropped <span id="droppedCount"></span></h2>
+        <div class="roster-list dropped-list" id="droppedList"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- New Class Modal -->
+<div class="modal-overlay" id="newClassModal">
+  <div class="modal">
+    <h3>New Class</h3>
+    <p>Give this class or period a name.</p>
+    <input type="text" id="newClassInput" placeholder="e.g. Period 3 — Science">
+    <label class="field-label" for="copyLayoutSelect">Copy desk layout from</label>
+    <select id="copyLayoutSelect"></select>
+    <div class="modal-actions">
+      <button class="btn" id="newClassCancel">Cancel</button>
+      <button class="btn primary" id="newClassConfirm">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import Roster Modal -->
+<div class="modal-overlay" id="importModal">
+  <div class="modal">
+    <h3>Import Roster</h3>
+    <p>One student name per line. This replaces the current roster for this class — students removed here will be unseated. Dropped students stay in the Dropped list unless you add their name here.</p>
+    <textarea id="rosterTextarea" placeholder="Alicia Chen
+Marcus Reed
+Priya Nair
+..."></textarea>
+    <div class="modal-actions">
+      <button class="btn" id="importCancel">Cancel</button>
+      <button class="btn primary" id="importConfirm">Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- Duplicate Layout Modal -->
+<div class="modal-overlay" id="duplicateModal">
+  <div class="modal">
+    <h3>Duplicate Layout</h3>
+    <p>Copy this class's desk positions (empty of names) into other classes. This overwrites their current desk layout — their rosters and seat assignments are untouched.</p>
+    <div class="dup-list" id="duplicateClassList"></div>
+    <div class="modal-actions">
+      <button class="btn" id="duplicateCancel">Cancel</button>
+      <button class="btn primary" id="duplicateConfirm">Copy Layout</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import Setup Modal -->
+<div class="modal-overlay" id="importSetupModal">
+  <div class="modal" style="max-width:560px;">
+    <h3>Import Setup</h3>
+    <p>Paste code copied from <strong>Export Setup</strong>. This replaces every class — desks, rosters, seats and dropped lists — with what's in the code.</p>
+    <textarea class="export-textarea" id="importSetupInput" spellcheck="false" placeholder="const CLASS_DATA = { ... };"></textarea>
+    <div class="modal-error" id="importSetupError" role="alert"></div>
+    <div class="modal-actions">
+      <button class="btn" id="importSetupCancel">Cancel</button>
+      <button class="btn primary" id="importSetupConfirm">Import Setup</button>
+    </div>
+  </div>
+</div>
+
+<!-- Export Setup Modal -->
+<div class="modal-overlay" id="exportModal">
+  <div class="modal" style="max-width:560px;">
+    <h3>Export Setup</h3>
+    <p>Your changes already save automatically in this browser. Copy this for a backup, or to move the chart to another computer or browser — there, open the chart and use <strong>Import Setup</strong>. To make it permanent in the file itself, paste it in place of the <code>CLASS_DATA</code> object near the top of the file's &lt;script&gt; tag (look for the "YOUR CLASSES" comment) and save the file.</p>
+    <textarea class="export-textarea" id="exportOutput" readonly></textarea>
+    <div class="modal-actions">
+      <span class="copy-status" id="copyStatus"></span>
+      <button class="btn danger" id="resetSavedBtn" title="Throw away browser-saved changes and go back to what's written in the file">Reset to File Version</button>
+      <button class="btn" id="exportClose">Close</button>
+      <button class="btn primary" id="exportCopy">Copy to Clipboard</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal (generic) -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal">
+    <h3 id="confirmTitle">Are you sure?</h3>
+    <p id="confirmText"></p>
+    <div class="modal-actions">
+      <button class="btn" id="confirmCancel">Cancel</button>
+      <button class="btn danger" id="confirmOk">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const DESK_W = 130, DESK_H = 84;
+  // Teacher desk — fixed position, same in every class, never takes a student.
+  const TEACHER_DESK = { x: 1207, y: 437, w: 130, h: 229 }; // room seen from the teacher's side
+  const MONITOR_SVG = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6M12 16v4"/></svg>';
+
+  // =====================================================================
+  // YOUR CLASSES — EDIT THIS SECTION TO PERMANENTLY SET YOUR LAYOUTS
+  // =====================================================================
+const CLASS_DATA = {
+  "p1: GA2": {
+    roster: [],
+    desks: [
+      { x: 27, y: 149, student: null },
+      { x: 169, y: 149, student: null },
+      { x: 310, y: 149, student: null },
+      { x: 452, y: 149, student: null },
+      { x: 594, y: 149, student: null },
+      { x: 735, y: 149, student: null },
+      { x: 878, y: 149, student: null },
+      { x: 1022, y: 149, student: null },
+      { x: 1169, y: 149, student: null },
+      { x: 1313, y: 151, student: null },
+      { x: 180, y: 582, student: null },
+      { x: 36, y: 582, student: null },
+      { x: 181, y: 437, student: null },
+      { x: 36, y: 437, student: null },
+      { x: 180, y: 318, student: null },
+      { x: 420, y: 689, student: null },
+      { x: 420, y: 596, student: null },
+      { x: 420, y: 504, student: null },
+      { x: 420, y: 410, student: null },
+      { x: 420, y: 317, student: null },
+      { x: 640, y: 690, student: null },
+      { x: 640, y: 591, student: null },
+      { x: 640, y: 499, student: null },
+      { x: 640, y: 407, student: null },
+      { x: 640, y: 315, student: null },
+      { x: 1022, y: 582, student: null },
+      { x: 879, y: 582, student: null },
+      { x: 1024, y: 437, student: null },
+      { x: 880, y: 437, student: null },
+      { x: 1207, y: 318, student: null },
+    ]
+  },
+  "p2: GA1": {
+    roster: [],
+    desks: [
+      { x: 27, y: 149, student: null },
+      { x: 169, y: 149, student: null },
+      { x: 310, y: 149, student: null },
+      { x: 452, y: 149, student: null },
+      { x: 594, y: 149, student: null },
+      { x: 735, y: 149, student: null },
+      { x: 878, y: 149, student: null },
+      { x: 1022, y: 149, student: null },
+      { x: 1169, y: 149, student: null },
+      { x: 1313, y: 151, student: null },
+      { x: 180, y: 582, student: null },
+      { x: 36, y: 582, student: null },
+      { x: 181, y: 437, student: null },
+      { x: 36, y: 437, student: null },
+      { x: 180, y: 318, student: null },
+      { x: 420, y: 689, student: null },
+      { x: 420, y: 596, student: null },
+      { x: 420, y: 504, student: null },
+      { x: 420, y: 410, student: null },
+      { x: 420, y: 317, student: null },
+      { x: 640, y: 690, student: null },
+      { x: 640, y: 591, student: null },
+      { x: 640, y: 499, student: null },
+      { x: 640, y: 407, student: null },
+      { x: 640, y: 315, student: null },
+      { x: 1022, y: 582, student: null },
+      { x: 879, y: 582, student: null },
+      { x: 1024, y: 437, student: null },
+      { x: 880, y: 437, student: null },
+      { x: 1207, y: 318, student: null },
+    ]
+  },
+  "p3: HSB27": {
+    roster: [],
+    desks: [
+      { x: 27, y: 149, student: null },
+      { x: 169, y: 149, student: null },
+      { x: 310, y: 149, student: null },
+      { x: 452, y: 149, student: null },
+      { x: 594, y: 149, student: null },
+      { x: 735, y: 149, student: null },
+      { x: 878, y: 149, student: null },
+      { x: 1022, y: 149, student: null },
+      { x: 1169, y: 149, student: null },
+      { x: 1313, y: 151, student: null },
+      { x: 180, y: 582, student: null },
+      { x: 36, y: 582, student: null },
+      { x: 181, y: 437, student: null },
+      { x: 36, y: 437, student: null },
+      { x: 180, y: 318, student: null },
+      { x: 420, y: 689, student: null },
+      { x: 420, y: 596, student: null },
+      { x: 420, y: 504, student: null },
+      { x: 420, y: 410, student: null },
+      { x: 420, y: 317, student: null },
+      { x: 640, y: 690, student: null },
+      { x: 640, y: 591, student: null },
+      { x: 640, y: 499, student: null },
+      { x: 640, y: 407, student: null },
+      { x: 640, y: 315, student: null },
+      { x: 1022, y: 582, student: null },
+      { x: 879, y: 582, student: null },
+      { x: 1024, y: 437, student: null },
+      { x: 880, y: 437, student: null },
+      { x: 1207, y: 318, student: null },
+    ]
+  },
+  "p4: FrS": {
+    roster: [],
+    desks: [
+      { x: 27, y: 149, student: null },
+      { x: 169, y: 149, student: null },
+      { x: 310, y: 149, student: null },
+      { x: 452, y: 149, student: null },
+      { x: 594, y: 149, student: null },
+      { x: 735, y: 149, student: null },
+      { x: 878, y: 149, student: null },
+      { x: 1022, y: 149, student: null },
+      { x: 1169, y: 149, student: null },
+      { x: 1313, y: 151, student: null },
+      { x: 180, y: 582, student: null },
+      { x: 36, y: 582, student: null },
+      { x: 181, y: 437, student: null },
+      { x: 36, y: 437, student: null },
+      { x: 180, y: 318, student: null },
+      { x: 420, y: 689, student: null },
+      { x: 420, y: 596, student: null },
+      { x: 420, y: 504, student: null },
+      { x: 420, y: 410, student: null },
+      { x: 420, y: 317, student: null },
+      { x: 640, y: 690, student: null },
+      { x: 640, y: 591, student: null },
+      { x: 640, y: 499, student: null },
+      { x: 640, y: 407, student: null },
+      { x: 640, y: 315, student: null },
+      { x: 1022, y: 582, student: null },
+      { x: 879, y: 582, student: null },
+      { x: 1024, y: 437, student: null },
+      { x: 880, y: 437, student: null },
+      { x: 1207, y: 318, student: null },
+    ]
+  },
+  "p5: DA1": {
+    roster: [],
+    desks: [
+      { x: 27, y: 149, student: null },
+      { x: 169, y: 149, student: null },
+      { x: 310, y: 149, student: null },
+      { x: 452, y: 149, student: null },
+      { x: 594, y: 149, student: null },
+      { x: 735, y: 149, student: null },
+      { x: 878, y: 149, student: null },
+      { x: 1022, y: 149, student: null },
+      { x: 1169, y: 149, student: null },
+      { x: 1313, y: 151, student: null },
+      { x: 180, y: 582, student: null },
+      { x: 36, y: 582, student: null },
+      { x: 181, y: 437, student: null },
+      { x: 36, y: 437, student: null },
+      { x: 180, y: 318, student: null },
+      { x: 420, y: 689, student: null },
+      { x: 420, y: 596, student: null },
+      { x: 420, y: 504, student: null },
+      { x: 420, y: 410, student: null },
+      { x: 420, y: 317, student: null },
+      { x: 640, y: 690, student: null },
+      { x: 640, y: 591, student: null },
+      { x: 640, y: 499, student: null },
+      { x: 640, y: 407, student: null },
+      { x: 640, y: 315, student: null },
+      { x: 1022, y: 582, student: null },
+      { x: 879, y: 582, student: null },
+      { x: 1024, y: 437, student: null },
+      { x: 880, y: 437, student: null },
+      { x: 1207, y: 318, student: null },
+    ]
+  }
+};
+  let state = {
+    classes: [],       // [names]
+    currentClass: null,
+    desks: [],         // {id, x, y, studentId}
+    roster: []         // {id, name}
+  };
+
+
+  let confirmCallback = null;
+  let layoutLocked = true; // desks can't be moved or added until unlocked
+
+  function uid(prefix){
+    return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+  }
+  function hashRotation(id){
+    let h = 0;
+    for(let i=0;i<id.length;i++){ h = (h*31 + id.charCodeAt(i)) | 0; }
+    return (Math.abs(h) % 5) - 2; // -2..2 deg
+  }
+
+  // ---------- Config -> in-memory state ----------
+  function classFromConfig(cfg){
+    const droppedNames = new Set(cfg.dropped || []);
+    const roster = (cfg.roster || []).map(name => {
+      const s = {id: uid('stu'), name};
+      if(droppedNames.has(name)) s.dropped = true;
+      return s;
+    });
+    const byName = new Map(roster.map(s => [s.name, s.id]));
+    const desks = (cfg.desks || []).map(d => ({
+      id: uid('desk'),
+      x: d.x, y: d.y,
+      studentId: d.student ? (byName.get(d.student) || null) : null
+    }));
+    return {roster, desks};
+  }
+
+  let classDataCache = {};
+
+  // ---------- Data load/save ----------
+  // ---------- Auto-save (browser storage) ----------
+  // Every change is kept in this browser. If CLASS_DATA in the file is edited
+  // later, the file wins and the saved copy is set aside.
+  const STORAGE_KEY = 'seatingChart306';
+  const OLD_FINGERPRINT = '-1197294756';
+  const FILE_FINGERPRINT = (function(){
+    const str = JSON.stringify(CLASS_DATA);
+    let h = 0;
+    for(let i = 0; i < str.length; i++){ h = (h * 31 + str.charCodeAt(i)) | 0; }
+    return String(h);
+  })();
+  let storageOk = true;
+
+  function snapshot(){
+    const out = {};
+    state.classes.forEach(name => {
+      const data = classDataCache[name] || {desks: [], roster: []};
+      out[name] = {
+        roster: data.roster.map(s => s.name),
+        dropped: data.roster.filter(s => s.dropped).map(s => s.name),
+        desks: data.desks.map(d => {
+          const st = d.studentId ? data.roster.find(s => s.id === d.studentId) : null;
+          return { x: Math.round(d.x), y: Math.round(d.y), student: st ? st.name : null };
+        })
+      };
+    });
+    return out;
+  }
+
+  function setSaveStatus(text, warn){
+    const el = document.getElementById('saveStatus');
+    el.textContent = text;
+    el.classList.toggle('warn', !!warn);
+  }
+
+  function persist(){
+    publishForGames();
+    if(!storageOk) return;
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        fingerprint: FILE_FINGERPRINT,
+        currentClass: state.currentClass,
+        classes: snapshot()
+      }));
+      const t = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+      setSaveStatus('✓ Saved ' + t);
+    }catch(e){
+      storageOk = false;
+      setSaveStatus('⚠ Not saving — use Export Setup to keep changes', true);
+    }
+  }
+
+  function readSaved(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return null;
+      const saved = JSON.parse(raw);
+      if(saved && saved.classes && saved.fingerprint === OLD_FINGERPRINT){
+        // Saved before the room was turned to the teacher's view: turn it 180° too.
+        Object.values(saved.classes).forEach(c => (c.desks || []).forEach(d => {
+          d.x = 1470 - d.x - DESK_W; d.y = 923 - d.y - DESK_H;
+        }));
+        saved.fingerprint = FILE_FINGERPRINT;
+      }
+      if(!saved || saved.fingerprint !== FILE_FINGERPRINT || !saved.classes) return null;
+      if(!Object.keys(saved.classes).length) return null;
+      return saved;
+    }catch(e){
+      storageOk = false;
+      return null;
+    }
+  }
+
+  function loadClassesIndex(){
+    const saved = readSaved();
+    if(saved){
+      const names = Object.keys(saved.classes);
+      names.forEach(name => { classDataCache[name] = classFromConfig(saved.classes[name]); });
+      state.classes = names;
+      state.currentClass = saved.currentClass;
+      setSaveStatus('✓ Restored saved changes');
+      return;
+    }
+    let list = Object.keys(CLASS_DATA);
+    if(!list.length){
+      list = ['Period 1'];
+      classDataCache['Period 1'] = {desks: [], roster: []};
+    } else {
+      list.forEach(name => {
+        classDataCache[name] = classFromConfig(CLASS_DATA[name]);
+      });
+    }
+    state.classes = list;
+  }
+
+  function loadClass(name){
+    const data = classDataCache[name] || {desks: [], roster: []};
+    state.currentClass = name;
+    state.desks = data.desks;
+    state.roster = data.roster;
+  }
+
+  function saveClass(){
+    if(!state.currentClass) return;
+    classDataCache[state.currentClass] = {
+      desks: state.desks,
+      roster: state.roster
+    };
+    persist();
+  }
+
+  function saveClassesIndex(){}
+
+  // ---------- Rendering ----------
+  const canvas = document.getElementById('canvas');
+  const classSelect = document.getElementById('classSelect');
+  const rosterList = document.getElementById('rosterList');
+
+  function renderClassSelect(){
+    classSelect.innerHTML = '';
+    state.classes.forEach(name => {
+      const opt = document.createElement('option');
+      opt.value = name; opt.textContent = name;
+      if(name === state.currentClass) opt.selected = true;
+      classSelect.appendChild(opt);
+    });
+  }
+
+  function assignedStudentIds(){
+    return new Set(state.desks.filter(d=>d.studentId).map(d=>d.studentId));
+  }
+
+  function studentById(id){
+    return state.roster.find(s => s.id === id);
+  }
+
+  // Edit view: the whole room is scaled to fit the room area, with the
+  // class/seated/date box in the open band above desks 01–10.
+  let editScale = 1;
+  function placeTitleBlock(){
+    const tb = document.getElementById('titleBlock');
+    const wrap = document.querySelector('.canvas-wrap');
+    const canvasEl = document.getElementById('canvas');
+    if(!tb || !wrap || !canvasEl) return;
+    if(tb.parentNode !== wrap || inPresentation() || printFramed){
+      tb.style.top = tb.style.left = '';
+      wrap.classList.remove('fit-edit');
+      wrap.style.background = '';
+      editScale = 1;
+      return;
+    }
+    tb.style.top = '';
+    const viewW = wrap.clientWidth, viewH = wrap.clientHeight;
+    if(!viewW || !viewH || !state.desks.length){
+      tb.style.left = '';
+      wrap.classList.remove('fit-edit');
+      wrap.style.background = '';
+      canvasEl.style.transform = canvasEl.style.width = canvasEl.style.height = '';
+      editScale = 1;
+      return;
+    }
+    const margin = 25, TB_TOP = 16, TB_GAP = 14;
+    let minX = TEACHER_DESK.x, minY = TEACHER_DESK.y,
+        maxX = TEACHER_DESK.x + TEACHER_DESK.w, maxY = TEACHER_DESK.y + TEACHER_DESK.h;
+    state.desks.forEach(d => {
+      minX = Math.min(minX, d.x); minY = Math.min(minY, d.y);
+      maxX = Math.max(maxX, d.x + DESK_W); maxY = Math.max(maxY, d.y + DESK_H + 3);
+    });
+    const contentW = maxX - minX, contentH = maxY - minY;
+    const band = TB_TOP + tb.offsetHeight + TB_GAP;                 // room starts below the box
+    const scale = Math.min((viewW - margin * 2) / contentW, (viewH - band - margin) / contentH, 1.5);
+    if(!(scale > 0)) return;
+    editScale = scale;
+    const leftPx = Math.max(margin, (viewW - contentW * scale) / 2);  // centered side to side
+    const offsetX = minX - leftPx / scale, offsetY = minY - band / scale;
+    wrap.classList.add('fit-edit');
+    wrap.scrollLeft = 0; wrap.scrollTop = 0;
+    canvasEl.style.transformOrigin = '0 0';
+    canvasEl.style.width = Math.max(maxX, offsetX + viewW / scale) + 'px';
+    canvasEl.style.height = Math.max(maxY, offsetY + viewH / scale) + 'px';
+    canvasEl.style.transform = 'scale(' + scale + ') translate(' + (-offsetX) + 'px, ' + (-offsetY) + 'px)';
+    tb.style.left = Math.round(leftPx) + 'px';                       // lined up with desk 01's side of the room
+    // Same floor and dot grid around the room, wherever the scaled canvas doesn't reach.
+    const cs = getComputedStyle(canvasEl), dot = 25 * scale;
+    wrap.style.backgroundColor = cs.backgroundColor;
+    wrap.style.backgroundImage = cs.backgroundImage;
+    wrap.style.backgroundSize = dot + 'px ' + dot + 'px';
+    wrap.style.backgroundPosition = (-offsetX * scale) + 'px ' + (-offsetY * scale) + 'px';
+  }
+
+  function renderAll(){
+    renderClassSelect();
+    renderCanvas();
+    renderRoster();
+    renderTitleBlock();
+    document.getElementById('deskCountLabel').textContent =
+      state.desks.length + (state.desks.length === 1 ? ' desk' : ' desks');
+    placeTitleBlock();
+  }
+
+  function renderTitleBlock(){
+    document.getElementById('tbClass').textContent = state.currentClass || '—';
+    const seated = state.desks.filter(d=>d.studentId).length;
+    document.getElementById('tbSeats').textContent = seated + ' / ' + state.desks.length;
+    document.getElementById('tbDate').textContent = new Date().toLocaleDateString(undefined,{month:'short', day:'numeric', year:'numeric'});
+  }
+
+  function renderCanvas(){
+    canvas.querySelectorAll('.desk, .teacher-desk, .canvas-empty-msg').forEach(el => el.remove());
+
+    const teacher = document.createElement('div');
+    teacher.className = 'teacher-desk';
+    teacher.style.left = TEACHER_DESK.x + 'px';
+    teacher.style.top = TEACHER_DESK.y + 'px';
+    teacher.style.width = TEACHER_DESK.w + 'px';
+    teacher.style.height = TEACHER_DESK.h + 'px';
+    teacher.innerHTML = MONITOR_SVG + '<span class="teacher-desk-label">Teacher Desk</span>';
+    canvas.appendChild(teacher);
+
+    if(state.desks.length === 0){
+      const msg = document.createElement('div');
+      msg.className = 'canvas-empty-msg';
+      msg.textContent = 'Click "+ Add Desk" to start building your room layout.';
+      canvas.appendChild(msg);
+    }
+
+    state.desks.forEach((desk, index) => {
+      const el = document.createElement('div');
+      el.className = 'desk';
+      el.style.left = desk.x + 'px';
+      el.style.top = desk.y + 'px';
+      el.dataset.id = desk.id;
+
+      const student = desk.studentId ? studentById(desk.studentId) : null;
+      if(student) el.classList.add('occupied');
+
+      const numberBadge = document.createElement('div');
+      numberBadge.className = 'desk-number';
+      numberBadge.textContent = String(index + 1).padStart(2, '0');
+      el.appendChild(numberBadge);
+
+      const handle = document.createElement('div');
+      handle.className = 'desk-handle';
+      handle.innerHTML = '<span class="desk-dots">⠿</span><span class="desk-actions"></span>';
+      const actions = handle.querySelector('.desk-actions');
+      el.appendChild(handle);
+
+      const body = document.createElement('div');
+      body.className = 'desk-body';
+
+      if(student){
+        const plate = document.createElement('div');
+        plate.className = 'nameplate';
+        plate.title = student.name;
+        const parts = student.name.trim().split(/\s+/);
+        const first = document.createElement('span');
+        first.className = 'np-first';
+        first.textContent = parts[0];
+        plate.appendChild(first);
+        if(parts.length > 1){
+          const last = document.createElement('span');
+          last.className = 'np-last';
+          last.textContent = parts.slice(1).join(' ');
+          plate.appendChild(last);
+        }
+        const un = document.createElement('button');
+        un.className = 'desk-unseat';
+        un.textContent = 'Unseat';
+        un.title = 'Move back to the unassigned list';
+        un.addEventListener('click', (e) => {
+          e.stopPropagation();
+          desk.studentId = null;
+          saveClass();
+          renderAll();
+        });
+        actions.appendChild(un);
+        makeNameDraggable(plate, student.id, desk.id, student.name);
+        body.appendChild(plate);
+      } else {
+        const label = document.createElement('div');
+        label.className = 'desk-empty-label';
+        label.title = 'Open seat';
+        label.innerHTML = MONITOR_SVG;
+        body.appendChild(label);
+      }
+
+      el.appendChild(body);
+      canvas.appendChild(el);
+
+      wireDeskDrag(handle, body, el, desk);
+    });
+    fitNames();
+  }
+
+  // Shrink long first names until they fit the desk (down to a readable minimum).
+  const NAME_MIN_PX = 12;
+  function fitNames(){
+    canvas.querySelectorAll('.np-first').forEach(el => {
+      el.style.fontSize = '';
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      while(el.scrollWidth > el.clientWidth && size > NAME_MIN_PX){
+        size = Math.max(NAME_MIN_PX, size - 0.5);
+        el.style.fontSize = size + 'px';
+      }
+    });
+  }
+
+  function handleDrop(data, targetDeskId){
+    const { studentId, fromDesk } = data;
+    if(fromDesk === targetDeskId) return;
+    const targetDesk = state.desks.find(d => d.id === targetDeskId);
+    if(!targetDesk) return;
+    const displacedId = targetDesk.studentId || null;
+    targetDesk.studentId = studentId;
+
+    if(fromDesk){
+      const sourceDesk = state.desks.find(d => d.id === fromDesk);
+      if(sourceDesk) sourceDesk.studentId = displacedId;
+    }
+    saveClass();
+    renderAll();
+  }
+
+  function wireDeskDrag(handle, body, el, desk){
+    function startDrag(e){
+      e.preventDefault();
+      const source = e.currentTarget;
+      source.setPointerCapture(e.pointerId);
+      const startX = e.clientX, startY = e.clientY;
+      const originLeft = desk.x, originTop = desk.y;
+      const maxX = Math.max(canvas.scrollWidth - DESK_W, 0);
+      const maxY = Math.max(canvas.scrollHeight - DESK_H, 0);
+
+      function onMove(ev){
+        const dx = (ev.clientX - startX) / editScale, dy = (ev.clientY - startY) / editScale;
+        let nx = Math.min(Math.max(originLeft + dx, 0), maxX);
+        let ny = Math.min(Math.max(originTop + dy, 0), maxY);
+        el.style.left = nx + 'px';
+        el.style.top = ny + 'px';
+        desk.x = nx; desk.y = ny;
+      }
+      function onUp(){
+        source.removeEventListener('pointermove', onMove);
+        saveClass();
+      }
+      source.addEventListener('pointermove', onMove);
+      source.addEventListener('pointerup', onUp, {once:true});
+      source.addEventListener('pointercancel', onUp, {once:true});
+    }
+
+    handle.addEventListener('pointerdown', (e) => {
+      if(layoutLocked) return;
+      if(e.target.closest('.desk-remove, .desk-unseat')) return;
+      startDrag(e);
+    });
+    body.addEventListener('pointerdown', (e) => {
+      if(layoutLocked) return;
+      if(e.target.closest('.nameplate') || e.target.closest('.unassign')) return;
+      startDrag(e);
+    });
+  }
+
+  const droppedList = document.getElementById('droppedList');
+
+  function renderRoster(){
+    rosterList.innerHTML = '';
+    droppedList.innerHTML = '';
+    const assigned = assignedStudentIds();
+    const active = state.roster.filter(s => !s.dropped);
+    const dropped = state.roster.filter(s => s.dropped);
+    const unassigned = active.filter(s => !assigned.has(s.id));
+    document.getElementById('unassignedCount').textContent = '(' + unassigned.length + ')';
+    document.getElementById('droppedCount').textContent = '(' + dropped.length + ')';
+
+    if(unassigned.length === 0){
+      const p = document.createElement('div');
+      p.className = 'roster-empty';
+      p.textContent = active.length === 0
+        ? 'Import a roster to get started.'
+        : 'Everyone has a seat.';
+      rosterList.appendChild(p);
+    }
+    unassigned.forEach(student => {
+      const chip = document.createElement('div');
+      chip.className = 'roster-chip';
+      chip.textContent = student.name;
+      makeNameDraggable(chip, student.id, null, student.name);
+      rosterList.appendChild(chip);
+    });
+
+    if(dropped.length === 0){
+      const p = document.createElement('div');
+      p.className = 'roster-empty';
+      p.textContent = 'Drag a student here if they drop the class.';
+      droppedList.appendChild(p);
+    }
+    dropped.forEach(student => {
+      const chip = document.createElement('div');
+      chip.className = 'roster-chip dropped';
+      chip.textContent = student.name;
+      chip.title = 'Dropped — drag back to Unassigned or onto a desk to restore';
+      makeNameDraggable(chip, student.id, null, student.name);
+      droppedList.appendChild(chip);
+    });
+  }
+
+  // ---------- Name dragging (works with mouse, pen and touch) ----------
+  const DRAG_THRESHOLD = 6;   // px of movement before a press becomes a drag
+  const EDGE = 48;            // px from the canvas edge where auto-scroll kicks in
+  const canvasWrap = document.querySelector('.canvas-wrap');
+  const rosterPanel = document.querySelector('.roster-panel');
+  let nameDrag = null;
+
+  function makeNameDraggable(el, studentId, fromDesk, label){
+    el.addEventListener('pointerdown', (e) => {
+      if(e.button !== 0 || e.target.closest('button')) return;
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      nameDrag = {
+        studentId, fromDesk, label, source: el, pointerId: e.pointerId,
+        startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY,
+        active: false, ghost: null, target: null, raf: null
+      };
+    });
+    el.addEventListener('pointermove', onNameMove);
+    el.addEventListener('pointerup', onNameUp);
+    el.addEventListener('pointercancel', endNameDrag);
+    el.addEventListener('lostpointercapture', () => { if(nameDrag && nameDrag.source === el) endNameDrag(); });
+  }
+
+  function onNameMove(e){
+    const d = nameDrag;
+    if(!d || e.pointerId !== d.pointerId) return;
+    d.x = e.clientX; d.y = e.clientY;
+    if(!d.active){
+      if(Math.hypot(d.x - d.startX, d.y - d.startY) < DRAG_THRESHOLD) return;
+      d.active = true;
+      d.ghost = document.createElement('div');
+      d.ghost.className = 'drag-ghost';
+      d.ghost.textContent = d.label;
+      document.body.appendChild(d.ghost);
+      d.source.classList.add('drag-source');
+      document.body.classList.add('name-dragging');
+      d.raf = requestAnimationFrame(autoScroll);
+    }
+    d.ghost.style.left = d.x + 'px';
+    d.ghost.style.top = d.y + 'px';
+    updateDropTarget();
+  }
+
+  function updateDropTarget(){
+    const d = nameDrag;
+    const hit = document.elementFromPoint(d.x, d.y);
+    let target = null;
+    if(hit){
+      const body = hit.closest('.desk-body');
+      if(body) target = body;
+      else if(hit.closest('#droppedSection')) target = droppedList;
+      else if(hit.closest('.roster-panel')) target = rosterList;
+    }
+    if(target === d.target) return;
+    if(d.target) d.target.classList.remove('drag-over');
+    if(target) target.classList.add('drag-over');
+    d.target = target;
+  }
+
+  function autoScroll(){
+    const d = nameDrag;
+    if(!d || !d.active) return;
+    const r = canvasWrap.getBoundingClientRect();
+    if(d.x >= r.left && d.x <= r.right && d.y >= r.top && d.y <= r.bottom){
+      const speed = (dist) => Math.ceil((EDGE - dist) / 4);
+      let dx = 0, dy = 0;
+      if(d.x - r.left < EDGE) dx = -speed(d.x - r.left);
+      else if(r.right - d.x < EDGE) dx = speed(r.right - d.x);
+      if(d.y - r.top < EDGE) dy = -speed(d.y - r.top);
+      else if(r.bottom - d.y < EDGE) dy = speed(r.bottom - d.y);
+      if((dx || dy) && !canvasWrap.classList.contains('fit-edit')){ canvasWrap.scrollLeft += dx; canvasWrap.scrollTop += dy; updateDropTarget(); }
+    }
+    d.raf = requestAnimationFrame(autoScroll);
+  }
+
+  function onNameUp(e){
+    const d = nameDrag;
+    if(!d || e.pointerId !== d.pointerId) return;
+    const wasActive = d.active, target = d.target;
+    endNameDrag();
+    if(!wasActive || !target) return;
+    const student = studentById(d.studentId);
+    if(!student) return;
+    if(target === rosterList || target === droppedList){
+      student.dropped = (target === droppedList) || undefined;
+      if(!student.dropped) delete student.dropped;
+      // Make sure they're not still sitting at a desk
+      state.desks.forEach(x => { if(x.studentId === student.id) x.studentId = null; });
+      saveClass();
+      renderAll();
+    } else {
+      const deskEl = target.closest('.desk');
+      if(!deskEl) return;
+      delete student.dropped; // seating a dropped student restores them
+      handleDrop({studentId: d.studentId, fromDesk: d.fromDesk}, deskEl.dataset.id);
+    }
+  }
+
+  function endNameDrag(){
+    const d = nameDrag;
+    if(!d) return;
+    nameDrag = null;
+    if(d.raf) cancelAnimationFrame(d.raf);
+    if(d.ghost) d.ghost.remove();
+    if(d.target) d.target.classList.remove('drag-over');
+    d.source.classList.remove('drag-source');
+    document.body.classList.remove('name-dragging');
+  }
+
+  // ---------- Actions ----------
+  function removeDesk(deskId){
+    state.desks = state.desks.filter(d => d.id !== deskId);
+    saveClass();
+    renderAll();
+  }
+
+  // Generate safe dynamic layouts for user-created rooms
+  function addDesk(){
+    const count = state.desks.length;
+    const col = count % 10;
+    const row = Math.floor(count / 10);
+    const desk = {
+      id: uid('desk'),
+      x: 40 + col * (DESK_W + 20),
+      y: 40 + row * (DESK_H + 30),
+      studentId: null
+    };
+    state.desks.push(desk);
+    saveClass();
+    renderAll();
+  }
+
+  function shuffleSeats(){
+    const shuffled = state.roster.filter(s => !s.dropped);
+    if(state.desks.length === 0 || shuffled.length === 0) return;
+    for(let i = shuffled.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i+1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    // Fill from the highest number down (01–10 face the wall, so they fill late),
+    // except the seats in SHUFFLE_LAST, which only fill once everything else is taken.
+    // The FIRST number in the list is the VERY LAST seat filled, the next is second-to-last, etc.
+    const SHUFFLE_LAST = [30, 10, 1];
+    const numbered = state.desks.map((d, i) => ({desk: d, num: i + 1}));
+    const fillOrder = numbered.filter(x => !SHUFFLE_LAST.includes(x.num)).reverse()
+      .concat(SHUFFLE_LAST.slice().reverse().map(n => numbered.find(x => x.num === n)).filter(Boolean))
+      .map(x => x.desk);
+    fillOrder.forEach((d, i) => {
+      d.studentId = shuffled[i] ? shuffled[i].id : null;
+    });
+    saveClass();
+    renderAll();
+  }
+
+  function clearSeats(){
+    state.desks.forEach(d => d.studentId = null);
+    saveClass();
+    renderAll();
+  }
+
+  // ---------- Modals ----------
+  function openModal(id){ document.getElementById(id).classList.add('show'); }
+  function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+
+  function askConfirm(title, text, onOk){
+    document.getElementById('confirmTitle').textContent = title;
+    document.getElementById('confirmText').textContent = text;
+    confirmCallback = onOk;
+    openModal('confirmModal');
+  }
+
+  document.getElementById('confirmOk').addEventListener('click', () => {
+    closeModal('confirmModal');
+    if(confirmCallback) confirmCallback();
+    confirmCallback = null;
+  });
+  document.getElementById('confirmCancel').addEventListener('click', () => {
+    closeModal('confirmModal');
+    confirmCallback = null;
+  });
+
+  // New class
+  document.getElementById('newClassBtn').addEventListener('click', () => {
+    document.getElementById('newClassInput').value = '';
+    const sel = document.getElementById('copyLayoutSelect');
+    sel.innerHTML = '<option value="">Start empty</option>' +
+      state.classes.map(c => '<option value="' + c + '">' + c + '</option>').join('');
+    openModal('newClassModal');
+    document.getElementById('newClassInput').focus();
+  });
+  document.getElementById('newClassCancel').addEventListener('click', () => closeModal('newClassModal'));
+  document.getElementById('newClassConfirm').addEventListener('click', () => {
+    const name = document.getElementById('newClassInput').value.trim();
+    if(!name) return;
+    if(state.classes.includes(name)){
+      switchClass(name);
+      closeModal('newClassModal');
+      return;
+    }
+    const sourceName = document.getElementById('copyLayoutSelect').value;
+    let desks = [];
+    if(sourceName && classDataCache[sourceName]){
+      desks = classDataCache[sourceName].desks.map(d => ({id: uid('desk'), x: d.x, y: d.y, studentId: null}));
+    }
+    state.classes.push(name);
+    saveClassesIndex();
+    classDataCache[name] = {desks, roster: []};
+    switchClass(name);
+    closeModal('newClassModal');
+  });
+
+  // Duplicate current layout into other classes
+  document.getElementById('duplicateBtn').addEventListener('click', () => {
+    const others = state.classes.filter(c => c !== state.currentClass);
+    const list = document.getElementById('duplicateClassList');
+    list.innerHTML = '';
+    if(others.length === 0){
+      const p = document.createElement('div');
+      p.className = 'roster-empty';
+      p.textContent = 'Create another class first, then you can copy this layout into it.';
+      list.appendChild(p);
+    } else {
+      others.forEach(name => {
+        const label = document.createElement('label');
+        label.className = 'dup-option';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.value = name;
+        label.appendChild(cb);
+        label.appendChild(document.createTextNode(name));
+        list.appendChild(label);
+      });
+    }
+    openModal('duplicateModal');
+  });
+  document.getElementById('duplicateCancel').addEventListener('click', () => closeModal('duplicateModal'));
+  document.getElementById('duplicateConfirm').addEventListener('click', () => {
+    const checked = Array.from(document.querySelectorAll('#duplicateClassList input:checked')).map(i => i.value);
+    closeModal('duplicateModal');
+    if(checked.length === 0) return;
+    checked.forEach(name => {
+      const existing = classDataCache[name] || {desks: [], roster: []};
+      existing.desks = state.desks.map(d => ({id: uid('desk'), x: d.x, y: d.y, studentId: null}));
+      classDataCache[name] = existing;
+    });
+    persist();
+  });
+
+  function switchClass(name){
+    loadClass(name);
+    renderAll();
+    persist();
+  }
+
+  classSelect.addEventListener('change', () => switchClass(classSelect.value));
+
+  // Import roster
+  document.getElementById('importBtn').addEventListener('click', () => {
+    document.getElementById('rosterTextarea').value = state.roster.filter(s => !s.dropped).map(s => s.name).join('\n');
+    openModal('importModal');
+  });
+  document.getElementById('importCancel').addEventListener('click', () => closeModal('importModal'));
+  document.getElementById('importConfirm').addEventListener('click', () => {
+    const lines = document.getElementById('rosterTextarea').value
+      .split('\n')
+      .map(l => l.trim())
+      .filter(Boolean);
+
+    const existingByName = new Map(state.roster.map(s => [s.name.toLowerCase(), s]));
+    const seen = new Set();
+    const newRoster = [];
+    lines.forEach(name => {
+      const key = name.toLowerCase();
+      if(seen.has(key)) return;
+      seen.add(key);
+      const existing = existingByName.get(key);
+      if(existing){ delete existing.dropped; newRoster.push(existing); } // listing a dropped student restores them
+      else newRoster.push({id: uid('stu'), name});
+    });
+    const newIds = new Set(newRoster.map(s => s.id));
+    const keptDropped = state.roster.filter(s => s.dropped && !newIds.has(s.id));
+    state.desks.forEach(d => {
+      if(d.studentId && !newIds.has(d.studentId)) d.studentId = null;
+    });
+    state.roster = newRoster.concat(keptDropped);
+    saveClass();
+    renderAll();
+    closeModal('importModal');
+  });
+
+  // Layout lock
+  function applyLock(){
+    const btn = document.getElementById('lockBtn');
+    document.getElementById('appWrapper').classList.toggle('layout-locked', layoutLocked);
+    btn.classList.toggle('unlocked', !layoutLocked);
+    btn.setAttribute('aria-pressed', String(layoutLocked));
+    btn.textContent = layoutLocked ? '🔒 Layout Locked' : '🔓 Layout Unlocked';
+    btn.title = layoutLocked ? 'Unlock to move or add desks' : 'Lock to keep desks in place';
+    document.getElementById('addDeskBtn').disabled = layoutLocked;
+  }
+  document.getElementById('lockBtn').addEventListener('click', () => {
+    layoutLocked = !layoutLocked;
+    applyLock();
+  });
+  applyLock();
+
+  // Toolbar actions
+  document.getElementById('addDeskBtn').addEventListener('click', () => { if(!layoutLocked) addDesk(); });
+  document.getElementById('shuffleBtn').addEventListener('click', shuffleSeats);
+  document.getElementById('clearSeatsBtn').addEventListener('click', () => {
+    askConfirm('Clear all seats?', 'This unassigns every student for this class. Desks stay in place.', clearSeats);
+  });
+  document.getElementById('clearRosterBtn').addEventListener('click', () => {
+    if(state.roster.length === 0) return;
+    askConfirm('Clear roster for ' + state.currentClass + '?',
+      'This removes all ' + state.roster.length + ' students from this class (including the Dropped list) and empties their seats. Desks stay in place, and other classes are not affected.',
+      () => {
+        state.desks.forEach(d => d.studentId = null);
+        state.roster = [];
+        saveClass();
+        renderAll();
+      });
+  });
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+  // Fit the whole room onto one landscape page (Letter, 0.4in margins = ~970 x 740 px,
+  // minus room for the title lines). Runs for the Print button and for Ctrl/Cmd+P.
+  const PRINT_W = 960, PRINT_H = 600, PRINT_PAD = 6;
+  let printFramed = false;
+  let savedScroll = {left: 0, top: 0};
+
+  function roomBounds(){
+    let minX = TEACHER_DESK.x, minY = TEACHER_DESK.y,
+        maxX = TEACHER_DESK.x + TEACHER_DESK.w, maxY = TEACHER_DESK.y + TEACHER_DESK.h;
+    state.desks.forEach(d => {
+      minX = Math.min(minX, d.x); minY = Math.min(minY, d.y);
+      maxX = Math.max(maxX, d.x + DESK_W); maxY = Math.max(maxY, d.y + DESK_H + 3);
+    });
+    return {minX: minX - PRINT_PAD, minY: minY - PRINT_PAD, maxX: maxX + PRINT_PAD, maxY: maxY + PRINT_PAD};
+  }
+
+  function frameForPrint(){
+    if(printFramed) return;
+    printFramed = true;
+    const wrap = document.querySelector('.canvas-wrap');
+    const canvasEl = document.getElementById('canvas');
+    const titleBlock = document.getElementById('titleBlock');
+    const b = roomBounds();
+    const w = b.maxX - b.minX, h = b.maxY - b.minY;
+    const scale = Math.min(PRINT_W / w, PRINT_H / h);
+
+    // Title line goes above the room
+    titleBlock.style.top = titleBlock.style.left = '';
+    wrap.classList.remove('fit-edit');
+    wrap.style.background = '';
+    wrap.parentNode.insertBefore(titleBlock, wrap);
+    wrap.style.width = (w * scale) + 'px';
+    wrap.style.height = (h * scale) + 'px';
+    canvasEl.style.width = b.maxX + 'px';
+    canvasEl.style.height = b.maxY + 'px';
+    canvasEl.style.transformOrigin = '0 0';
+    canvasEl.style.transform = 'scale(' + scale + ') translate(' + (-b.minX) + 'px, ' + (-b.minY) + 'px)';
+
+    // The room area keeps its scroll position even when clipped for print,
+    // so scroll it back to the corner or the top/left of the room gets cut off.
+    savedScroll = {left: wrap.scrollLeft, top: wrap.scrollTop};
+    wrap.scrollLeft = 0;
+    wrap.scrollTop = 0;
+  }
+
+  function unframeAfterPrint(){
+    if(!printFramed) return;
+    printFramed = false;
+    const wrap = document.querySelector('.canvas-wrap');
+    wrap.style.width = '';
+    wrap.style.height = '';
+    if(inPresentation()){
+      reframeForPresentation(); // title block already lives above the room in this view
+    } else {
+      wrap.appendChild(document.getElementById('titleBlock'));
+      placeTitleBlock();
+      resetCanvasFraming();
+      if(!wrap.classList.contains('fit-edit')){ wrap.scrollLeft = savedScroll.left; wrap.scrollTop = savedScroll.top; }
+    }
+  }
+
+  window.addEventListener('beforeprint', frameForPrint);
+  window.addEventListener('afterprint', unframeAfterPrint);
+
+  // FULLSCREEN/PRESENTATION VIEW TOGGLE ACTION
+function reframeForPresentation(){
+    const wrap = document.querySelector('.canvas-wrap');
+    const canvasEl = document.getElementById('canvas');
+
+    canvasEl.style.transform = 'none';
+    canvasEl.style.width = '';
+    canvasEl.style.height = '';
+
+    const viewW = wrap.clientWidth;
+    const viewH = wrap.clientHeight;
+    if(!viewW || !viewH || state.desks.length === 0) return;
+
+    // 1. Set the precise 25px edge padding you requested
+    const margin = 25; 
+    let minX = TEACHER_DESK.x, minY = TEACHER_DESK.y,
+        maxX = TEACHER_DESK.x + TEACHER_DESK.w, maxY = TEACHER_DESK.y + TEACHER_DESK.h;
+    
+    state.desks.forEach(d => {
+      minX = Math.min(minX, d.x);
+      minY = Math.min(minY, d.y);
+      maxX = Math.max(maxX, d.x + DESK_W);
+      maxY = Math.max(maxY, d.y + DESK_H);
+    });
+    
+    // Calculate the raw tight bounding box of just the desks
+    const contentW = maxX - minX;
+    const contentH = maxY - minY;
+
+    // 2. Compute scale using the viewport size MINUS the 25px padding on both sides (50px total)
+    // Removed the Math.min(1, ...) cap so it can scale UP past 100% if needed
+    const scale = Math.min((viewW - (margin * 2)) / contentW, (viewH - (margin * 2)) / contentH);
+
+    // 3. Determine how much empty canvas space is left over after scaling to center everything
+    const halfPendingW = (viewW / scale - contentW) / 2;
+    const halfPendingH = (viewH / scale - contentH) / 2;
+
+    // 4. Calculate exact canvas dimensions so the background grid never breaks at the screen edges
+    const neededW = Math.max(maxX, minX + (viewW / scale));
+    const neededH = Math.max(maxY, minY + (viewH / scale));
+    
+    canvasEl.style.width = neededW + 'px';
+    canvasEl.style.height = neededH + 'px';
+    canvasEl.style.transformOrigin = '0 0';
+    
+    // 5. Translate perfectly so the bounding box is perfectly centered with exactly 25px gaps
+    const offsetX = minX - halfPendingW;
+    // Top-aligned: the front row sits the same 25px below the bar as the room's left and right edges.
+    const offsetY = minY - margin / scale;
+
+    canvasEl.style.transform = 'scale(' + scale + ') translate(' + (-offsetX) + 'px, ' + (-offsetY) + 'px)';
+
+    // The room area keeps its old scroll position even with scrollbars hidden,
+    // which pushes the edge of the room off-screen. Snap it back to the corner.
+    wrap.scrollLeft = 0;
+    wrap.scrollTop = 0;
+  }
+
+  function resetCanvasFraming(){
+    const canvasEl = document.getElementById('canvas');
+    canvasEl.style.transform = '';
+    canvasEl.style.width = '';
+    canvasEl.style.height = '';
+    placeTitleBlock();
+  }
+
+  // Presentation view also asks the browser for real fullscreen (hides tabs and address bar).
+  function fsElement(){ return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function requestFs(){
+    const el = document.documentElement;
+    try{
+      const r = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : null);
+      if(r && r.catch) r.catch(() => {}); // blocked or unsupported: the in-page view still works
+    }catch(e){}
+  }
+  function exitFs(){
+    if(!fsElement()) return;
+    try{
+      const r = document.exitFullscreen ? document.exitFullscreen() : (document.webkitExitFullscreen ? document.webkitExitFullscreen() : null);
+      if(r && r.catch) r.catch(() => {});
+    }catch(e){}
+  }
+  function inPresentation(){ return document.getElementById('appWrapper').classList.contains('presentation-mode'); }
+
+  let editScroll = {left: 0, top: 0};
+
+  function enterPresentation(){
+    if(inPresentation()) return;
+    const cw = document.querySelector('.canvas-wrap');
+    editScroll = {left: cw.scrollLeft, top: cw.scrollTop};
+    const toggleBtn = document.getElementById('toggleViewBtn');
+    const titleBlock = document.getElementById('titleBlock');
+    document.getElementById('appWrapper').classList.add('presentation-mode');
+    toggleBtn.textContent = "🛠️ Edit Mode";
+    titleBlock.style.top = titleBlock.style.left = '';
+    document.querySelector('.canvas-wrap').classList.remove('fit-edit');
+    document.querySelector('.canvas-wrap').style.background = '';
+    titleBlock.appendChild(toggleBtn);
+    const ws = document.querySelector('.workspace');
+    ws.insertBefore(titleBlock, ws.firstChild);
+    requestFs();
+    requestAnimationFrame(reframeForPresentation);
+  }
+
+  function exitPresentation(){
+    if(!inPresentation()) return;
+    const toggleBtn = document.getElementById('toggleViewBtn');
+    const titleBlock = document.getElementById('titleBlock');
+    document.getElementById('appWrapper').classList.remove('presentation-mode');
+    toggleBtn.textContent = "📺 Fullscreen View";
+    const toolbar = document.getElementById('mainToolbar');
+    toolbar.insertBefore(toggleBtn, toolbar.querySelector('.spacer'));
+    const cw = document.querySelector('.canvas-wrap');
+    cw.appendChild(titleBlock);
+    placeTitleBlock();
+    resetCanvasFraming();
+    exitFs();
+    // The room refits to the window once fullscreen has closed.
+    setTimeout(placeTitleBlock, 120);
+    setTimeout(placeTitleBlock, 450);
+  }
+
+  document.getElementById('toggleViewBtn').addEventListener('click', () => {
+    inPresentation() ? exitPresentation() : enterPresentation();
+  });
+
+  // Pressing Esc leaves browser fullscreen — take that as "back to Edit Mode" too.
+  function onFsChange(){ if(!fsElement() && inPresentation()) exitPresentation(); }
+  document.addEventListener('fullscreenchange', onFsChange);
+  document.addEventListener('webkitfullscreenchange', onFsChange);
+
+  // Re-fit the room whenever the screen size changes while presenting.
+  let reframeTimer = null;
+  window.addEventListener('resize', () => {
+    if(!inPresentation()) return placeTitleBlock();
+    clearTimeout(reframeTimer);
+    reframeTimer = setTimeout(reframeForPresentation, 60);
+  });
+
+  // Export Setup
+  function generateConfigCode(){
+    saveClass();
+    const lines = ['const CLASS_DATA = {'];
+    state.classes.forEach((name, i) => {
+      const data = classDataCache[name] || {desks: [], roster: []};
+      lines.push('  ' + JSON.stringify(name) + ': {');
+      lines.push('    roster: ' + JSON.stringify(data.roster.map(s => s.name)) + ',');
+      lines.push('    dropped: ' + JSON.stringify(data.roster.filter(s => s.dropped).map(s => s.name)) + ',');
+      lines.push('    desks: [');
+      data.desks.forEach(d => {
+        const student = d.studentId ? (data.roster.find(s => s.id === d.studentId) || {}).name : null;
+        lines.push('      { x: ' + Math.round(d.x) + ', y: ' + Math.round(d.y) + ', student: ' + (student ? JSON.stringify(student) : 'null') + ' },');
+      });
+      lines.push('    ]');
+      lines.push('  }' + (i < state.classes.length - 1 ? ',' : ''));
+    });
+    lines.push('};');
+    return lines.join('\n');
+  }
+
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    document.getElementById('exportOutput').value = generateConfigCode();
+    document.getElementById('copyStatus').textContent = '';
+    openModal('exportModal');
+  });
+  document.getElementById('exportClose').addEventListener('click', () => closeModal('exportModal'));
+  // ---------- Import Setup ----------
+  // Turns pasted CLASS_DATA code (a JavaScript object) into plain JSON without running it:
+  // quotes bare keys, converts single-quoted strings, drops comments and trailing commas.
+  function jsObjectToJson(src){
+    let out = '', i = 0;
+    const n = src.length;
+    while(i < n){
+      const c = src[i];
+      if(c === '"' || c === "'"){
+        const q = c; let str = ''; i++;
+        while(i < n && src[i] !== q){
+          if(src[i] === '\\' && i + 1 < n){ str += src[i] + src[i + 1]; i += 2; continue; }
+          str += src[i]; i++;
+        }
+        i++;
+        if(q === "'") str = str.replace(/\\'/g, "'").replace(/"/g, '\\"');
+        out += '"' + str + '"';
+        continue;
+      }
+      if(c === '/' && src[i + 1] === '/'){ while(i < n && src[i] !== '\n') i++; continue; }
+      if(c === '/' && src[i + 1] === '*'){ const e = src.indexOf('*/', i + 2); i = e < 0 ? n : e + 2; continue; }
+      if(c === ','){
+        let k = i + 1;
+        while(k < n && /\s/.test(src[k])) k++;
+        if(src[k] === '}' || src[k] === ']'){ i++; continue; }
+      }
+      if(/[A-Za-z_$]/.test(c)){
+        let j = i;
+        while(j < n && /[\w$]/.test(src[j])) j++;
+        const word = src.slice(i, j);
+        let k = j;
+        while(k < n && /\s/.test(src[k])) k++;
+        out += (src[k] === ':' && !['null', 'true', 'false'].includes(word)) ? '"' + word + '"' : word;
+        i = j;
+        continue;
+      }
+      out += c; i++;
+    }
+    return out;
+  }
+
+  function parseSetup(text){
+    const start = text.indexOf('{'), end = text.lastIndexOf('}');
+    if(start < 0 || end <= start) throw new Error("Couldn't find the setup code. Paste everything Export Setup gave you, from “const CLASS_DATA” to the last “};”.");
+    let data;
+    try{ data = JSON.parse(jsObjectToJson(text.slice(start, end + 1))); }
+    catch(e){ throw new Error("The code looks incomplete or was changed by hand. Copy it again from Export Setup and paste the whole thing."); }
+    if(!data || typeof data !== 'object' || Array.isArray(data)) throw new Error("That doesn't look like a seating chart setup.");
+    const names = Object.keys(data);
+    if(!names.length) throw new Error("The setup has no classes in it.");
+    names.forEach(name => {
+      const c = data[name];
+      if(!c || typeof c !== 'object') throw new Error('Class “' + name + '” is missing its details.');
+      if(c.roster != null && (!Array.isArray(c.roster) || c.roster.some(r => typeof r !== 'string')))
+        throw new Error('The roster for “' + name + '” isn’t a list of names.');
+      if(c.dropped != null && (!Array.isArray(c.dropped) || c.dropped.some(r => typeof r !== 'string')))
+        throw new Error('The dropped list for “' + name + '” isn’t a list of names.');
+      if(c.desks != null && (!Array.isArray(c.desks) || c.desks.some(d => !d || typeof d.x !== 'number' || typeof d.y !== 'number')))
+        throw new Error('The desks for “' + name + '” are missing positions.');
+    });
+    return data;
+  }
+
+  const importSetupInput = document.getElementById('importSetupInput');
+  const importSetupError = document.getElementById('importSetupError');
+
+  document.getElementById('importSetupBtn').addEventListener('click', () => {
+    importSetupInput.value = '';
+    importSetupError.textContent = '';
+    openModal('importSetupModal');
+    setTimeout(() => importSetupInput.focus(), 50);
+  });
+  document.getElementById('importSetupCancel').addEventListener('click', () => closeModal('importSetupModal'));
+  importSetupInput.addEventListener('input', () => { importSetupError.textContent = ''; });
+
+  document.getElementById('importSetupConfirm').addEventListener('click', () => {
+    let data;
+    try{ data = parseSetup(importSetupInput.value); }
+    catch(e){ importSetupError.textContent = e.message; return; }
+
+    const names = Object.keys(data);
+    const seated = names.reduce((sum, n) => sum + (data[n].desks || []).filter(d => d.student).length, 0);
+    closeModal('importSetupModal');
+    askConfirm('Replace everything with this setup?',
+      'This loads ' + names.length + (names.length === 1 ? ' class' : ' classes') + ' (' + names.join(', ') + ') with ' +
+      seated + ' seated ' + (seated === 1 ? 'student' : 'students') + ', and replaces all of your current classes. Use Export Setup first if you might want the current version back.',
+      () => {
+        Object.keys(classDataCache).forEach(k => delete classDataCache[k]);
+        names.forEach(n => { classDataCache[n] = classFromConfig(data[n]); });
+        state.classes = names;
+        const keep = names.includes(state.currentClass) ? state.currentClass : names[0];
+        loadClass(keep);
+        renderClassSelect();
+        renderAll();
+        persist();
+      });
+  });
+
+  document.getElementById('resetSavedBtn').addEventListener('click', () => {
+    closeModal('exportModal');
+    askConfirm('Reset to file version?',
+      'This throws away every change saved in this browser and goes back to the layout and rosters written in the file. Copy your setup first if you might want it back.',
+      () => {
+        storageOk = false; // stop anything re-saving before the reload
+        try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
+        location.reload();
+      });
+  });
+  document.getElementById('exportCopy').addEventListener('click', async () => {
+    const textarea = document.getElementById('exportOutput');
+    const status = document.getElementById('copyStatus');
+    try{
+      await navigator.clipboard.writeText(textarea.value);
+      status.textContent = 'Copied!';
+    }catch(e){
+      textarea.focus();
+      textarea.select();
+      status.textContent = 'Select-all applied — press Ctrl/Cmd+C to copy.';
+    }
+  });
+
+  // Publish the chart's classes for the games. The dashboard copies these into a game
+  // each time it opens, so every game plays from this chart.
+  function publishForGames(){
+    try{
+      const snap = snapshot(), classes = {}, order = [];
+      state.classes.forEach(name => {
+        const cfg = snap[name]; if(!cfg) return;
+        const dropped = new Set(cfg.dropped || []);
+        const desks = (cfg.desks || []).filter(d => typeof d.x === 'number' && typeof d.y === 'number');
+        if(!desks.length || desks.length > 120) return;
+        const layout = desks.map(d => [Math.round(d.x), Math.round(d.y)]);
+        const seats = desks.map(d => (d.student && !dropped.has(d.student)) ? d.student : null);
+        const roster = (cfg.roster || []).filter(n => !dropped.has(n));
+        seats.forEach(n => { if(n && !roster.includes(n)) roster.push(n); });
+        classes[name] = { roster, seats, layout };
+        order.push(name);
+      });
+      localStorage.setItem('dash306-chart', JSON.stringify({ classes, order }));
+    }catch(e){}
+  }
+
+  // ---------- Init ----------
+  function init(){
+    loadClassesIndex();
+    loadClass(state.classes.includes(state.currentClass) ? state.currentClass : state.classes[0]);
+    renderAll();
+    if(!storageOk) setSaveStatus('⚠ Not saving — use Export Setup to keep changes', true);
+    else if(!document.getElementById('saveStatus').textContent) setSaveStatus('Changes save automatically');
+  }
+  init();
+  publishForGames();
+  // Re-fit once the web font finishes loading, since it changes name widths.
+  if(document.fonts && document.fonts.ready){
+    document.fonts.ready.then(fitNames);
+    document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', fitNames);
+  }
+})();
+</script>
+</body>
+</html>

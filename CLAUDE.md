@@ -1,0 +1,52 @@
+# Room 306 Games — working notes
+
+Projector games for Room 306 (Toppenish School District). Plain HTML pages, no build step, hosted
+on GitHub Pages from `main`: https://ths-cs.github.io/306games/. README covers what each file is.
+
+## How changes go live
+
+- Commit with a plain message about what changed for the teacher, then push to `main`.
+  Pages republishes in ~1 minute; tell the teacher to refresh (Ctrl+Shift+R if it looks old).
+- The teacher isn't a developer. Say which game changed and what to look for, in classroom terms.
+- Changes to the seating chart itself belong in `ths-cs/switchboard`; student check-in lives in `ths-cs/checkin`.
+
+## How the pieces fit
+
+- `index.html` is the hub. A game opens in `#frame` by URL hash (`#hot-potato` → `games/hot-potato.html`,
+  same origin, so the hub can reach into the game's document).
+- On each game load the hub: adds an "All games" button before the game's `.brand`; when seats come from
+  the shared chart, hides the game's own Import/Edit seats and adds a "Seating chart" button; applies the
+  selected class (`applyClass`).
+- `syncChart(prefix)` copies the chart into the game's localStorage before it loads:
+  `<prefix>-classes` and `<prefix>-class-order`. Prefixes: `sb306` Silent Ball, `hp306` Hot Potato,
+  `fc306` Four Corners, `hu306` Heads Up 7 Up. In a game, a layout is an array of `[x, y]`;
+  desk number = index + 1.
+- Switchboard link: a named Firebase app (`initializeApp(config, 'switchboard')`) signs in anonymously,
+  writes `displayRequests/{uid}` `{code, createdAt}` once (guard against repeat writes), and reads
+  `classes` after the teacher approves `displays/{uid}`. Fallback is `games/seating-chart.html`
+  (localStorage `seatingChart306`).
+- The hub names its tab `room306games` so Switchboard's "All games" button reuses it, and opens
+  Switchboard in the tab named `switchboard306`.
+- Check-in (Hot Potato, Four Corners): Firebase project `room306games`, Realtime Database,
+  `players/{uid}` `{name, email, joinedAt}` + picks. Students are matched to desks by email
+  (school domain `toppenish.wednet.edu`), falling back to name.
+
+## Behaviors the teacher asked for (keep them)
+
+- Room is drawn from the teacher's side, matching Switchboard: desks 01–10 across the top (01 left),
+  Teacher Desk bottom right with desk 30 above it. Geometry shared with Switchboard:
+  `DESK_W 130`, `DESK_H 84`, `TEACHER_DESK {x:1207, y:437, w:130, h:229}`.
+- Timers (Silent Ball, Hot Potato fuse, Heads Up 7 Up) sit at `TIMER_BOX {x:879, y:691, w:458, h:180}`;
+  the Four Corners caller at `CALLER_BOX {x:788, y:691, w:420, h:180}` — the open floor below desks 26–29.
+  Four Corners corner tiles: top row above desks 01–10, bottom row level with the caller.
+- "Move seats" in every game swaps two students for this game only (doesn't change Switchboard).
+- Seating chart edit view fits the whole room in the window with the status box above desks 01–10;
+  fullscreen view has the front row 25px below the bar.
+
+## Testing changes
+
+No test suite. Before pushing:
+- `node --check` on the extracted `<script>` / `<script type="module">` code of any page you changed.
+- Serve the folder (`python3 -m http.server`) and open it with Playwright: load `/#<game-id>`, confirm the
+  game frame loads with no page errors, and screenshot the room at a laptop size (1600×900).
+  Switchboard and check-in can't be reached locally; the games fall back to their built-in seats.
