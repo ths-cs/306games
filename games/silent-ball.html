@@ -248,6 +248,12 @@ select{
 .noise.warm{ --nc:hsl(32 85% 50%); }
 .banner.hush{ border-left-color:hsl(2 75% 52%); font-size:28px; }
 #noiseDialog{ width:min(520px, 92vw); }
+#remoteDialog{ width:min(500px, 92vw); }
+#remoteDialog .qr{ display:flex; justify-content:center; margin:6px 0 12px; }
+#remoteDialog .qr:empty{ display:none; }
+#remoteDialog .qr img, #remoteDialog .qr canvas{ background:#fff; padding:8px; border-radius:8px; }
+#remoteDialog .rstat{ font-weight:600; color:var(--text); }
+#remoteBtn.on{ border-color:var(--live); }
 #noiseDialog label{ display:block; font-size:13px; font-weight:600; margin:12px 0 6px; }
 #noiseDialog select{ width:100%; font:inherit; font-size:14px; padding:8px; border-radius:6px; border:1px solid var(--border); background:var(--field-bg); color:var(--text); }
 #noiseDialog input[type=range]{ width:100%; accent-color:var(--accent); }
@@ -378,6 +384,7 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
     <button class="btn" data-act="rules">Rules</button>
     <button class="btn" id="soundBtn" aria-pressed="true">🔊 Sound on</button>
     <button class="btn" data-act="noise" title="Noise meter (N)">🎤 Noise meter</button>
+    <button class="btn" data-act="remote" id="remoteBtn" title="Run the game from your phone">📱 Phone remote</button>
     <span class="sep" aria-hidden="true"></span>
     <button class="btn" data-act="undo">Undo</button>
     <button class="btn primary" data-act="start">Start game</button>
@@ -481,6 +488,23 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
   <div class="actions">
     <button class="btn" id="nOff" type="button">Turn off</button>
     <button class="btn primary" id="nDone" type="button">Done</button>
+  </div>
+</dialog>
+
+<dialog id="remoteDialog">
+  <h3>Phone remote</h3>
+  <p>Run Silent Ball from your phone while you walk the room: put students out, undo, pause, start and restart.</p>
+  <ol>
+    <li>Connect this computer with your school Google account (once).</li>
+    <li>On your phone, open <b id="remoteUrl">ths-cs.github.io/306games/remote</b> and sign in with the same account.</li>
+  </ol>
+  <div id="remoteQr" class="qr" aria-label="QR code that opens the phone remote"></div>
+  <p class="rstat" id="remoteStatus">Not connected.</p>
+  <p class="err" id="remoteErr" role="alert" hidden></p>
+  <div class="actions">
+    <button class="btn" id="remoteOff" type="button">Disconnect</button>
+    <button class="btn" id="remoteClose" type="button">Close</button>
+    <button class="btn primary" id="remoteOn" type="button">Connect with Google</button>
   </div>
 </dialog>
 
@@ -1110,6 +1134,138 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
     document.addEventListener('pointerdown', resume, true); document.addEventListener('keydown', resume, true);
   }
 
+  // ---- phone remote (Firebase project room306games, Realtime Database) ----
+  // This computer and the teacher's phone both sign in with the teacher's school Google account
+  // (a separate Firebase app named 'remote', so Hot Potato's check-in sign-in isn't touched).
+  // This page publishes remotes/silent-ball/state; the phone writes remotes/silent-ball/cmd.
+  const REMOTE_PAGE = 'https://ths-cs.github.io/306games/remote';
+  const TEACHER_EMAIL = 'shayden@toppenish.wednet.edu';
+  const RFB_CONFIG = {
+    apiKey: 'AIzaSyCiD9r0XCHggdxqvhXHgxUSrJiIWTMLc00',
+    authDomain: 'room306games.firebaseapp.com',
+    databaseURL: 'https://room306games-default-rtdb.firebaseio.com',
+    projectId: 'room306games',
+    storageBucket: 'room306games.firebasestorage.app',
+    messagingSenderId: '511693713114',
+    appId: '1:511693713114:web:1f5c08bafd43d038fd3fe3'
+  };
+  const RFB_BASE = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  const RM = { m:null, auth:null, db:null, user:null, on:false, offset:0, unsubs:[], lastCmd:null, primed:false, last:'' };
+  async function rLoad(){
+    if(RM.m) return RM.m;
+    if(location.protocol === 'file:') throw { message:'file' };
+    const T = window.__FB_TEST__;
+    const [appM, authM, dbM] = T ? [T.app, T.auth, T.db] : await Promise.all([
+      import(RFB_BASE + 'firebase-app.js'), import(RFB_BASE + 'firebase-auth.js'), import(RFB_BASE + 'firebase-database.js')
+    ]);
+    const app = appM.getApps().find(a => a.name === 'remote') || appM.initializeApp(RFB_CONFIG, 'remote');
+    RM.auth = authM.getAuth(app); RM.db = dbM.getDatabase(app);
+    RM.m = { authM, dbM };
+    return RM.m;
+  }
+  const rRef = p => RM.m.dbM.ref(RM.db, 'remotes/silent-ball' + (p ? '/' + p : ''));
+  function rSay(msg, err){
+    $('#remoteStatus').textContent = msg;
+    const e = $('#remoteErr'); e.textContent = err || ''; e.hidden = !err;
+    const b = $('#remoteBtn'); b.classList.toggle('on', RM.on); b.textContent = RM.on ? '📱 Remote on' : '📱 Phone remote';
+    $('#remoteOn').hidden = RM.on; $('#remoteOff').hidden = !RM.on && !RM.user;
+  }
+  function rExplain(e){
+    const c = (e && e.code) || '', m = String((e && e.message) || '');
+    if(m === 'file') return 'Open the games from the website, not as a file.';
+    if(c.includes('popup-closed')) return 'The sign-in window closed before you finished. Try again.';
+    if(c.includes('popup-blocked')) return 'The browser blocked the sign-in window. Allow pop-ups for this site and try again.';
+    if(c.includes('unauthorized-domain')) return 'Add ' + location.hostname + ' in Firebase under Authentication, Settings, Authorized domains.';
+    if(m.toLowerCase().includes('permission')) return 'Firebase refused. Add the "remotes" rule to the Realtime Database rules (see the notes), then try again.';
+    if(c.includes('network') || m.includes('Failed to fetch') || m.includes('dynamically imported')) return 'Can’t reach Firebase. Check the internet connection.';
+    return 'The remote hit a problem: ' + (c || m || 'unknown error');
+  }
+  // interactive = may open the Google sign-in window
+  async function rConnect(interactive){
+    try{
+      const { authM, dbM } = await rLoad();
+      let u = await new Promise(res => { const stop = authM.onAuthStateChanged(RM.auth, x => { stop(); res(x); }); });
+      if(!u && !interactive){ rSay('Not connected. Click Connect with Google.'); return; }
+      if(!u){
+        const p = new authM.GoogleAuthProvider(); p.setCustomParameters({ hd:'toppenish.wednet.edu', prompt:'select_account', login_hint: TEACHER_EMAIL });
+        u = (await authM.signInWithPopup(RM.auth, p)).user;
+      }
+      RM.user = u;
+      if(String(u.email || '').toLowerCase() !== TEACHER_EMAIL){
+        await authM.signOut(RM.auth); RM.user = null;
+        rSay('Not connected.', 'Signed in as ' + u.email + '. Use the teacher account (' + TEACHER_EMAIL + ').'); return;
+      }
+      RM.unsubs.forEach(f => f()); RM.unsubs = [];
+      RM.unsubs.push(dbM.onValue(dbM.ref(RM.db, '.info/serverTimeOffset'), s => { RM.offset = Number(s.val()) || 0; RM.last = ''; rPublish(); }));
+      RM.primed = false;
+      RM.unsubs.push(dbM.onValue(rRef('cmd'), s => rCommand(s.val()), e => rSay('Connection lost.', rExplain(e))));
+      dbM.onDisconnect(rRef('state/online')).set(false);
+      RM.on = true; RM.last = ''; store.set('sb306-remote', true);
+      rPublish();
+      rSay('Connected as ' + u.email + '. Open the remote on your phone.');
+      rQr();
+    }catch(e){ RM.on = false; rSay('Not connected.', rExplain(e)); }
+  }
+  async function rDisconnect(){
+    store.set('sb306-remote', false);
+    RM.unsubs.forEach(f => f()); RM.unsubs = [];
+    if(RM.on){ try{ await RM.m.dbM.update(rRef('state'), { online:false }); }catch(e){} }
+    RM.on = false; rSay('Disconnected. The phone remote won’t control this computer.');
+  }
+  function rState(){
+    const alive = aliveIdx(G), pl = places(G), tw = sdTwist();
+    return {
+      online:true, game:'silent-ball', cls:G.classKey, round:G.round, phase:G.phase, timeUp:!!G.timeUp, noise:!!G.noise,
+      endAt: G.phase === 'playing' && G.endAt ? G.endAt + RM.offset : 0, left: Math.round(msLeft()), len: roundLen(),
+      alive: alive.length, seated: seatedIdx(G).length, sd: tw ? tw.text : '',
+      lastOut: pl.order.length ? G.seats[pl.order[0]] : '',
+      seats: G.seats.map((n, i) => n ? { i, n, o: isOut(G, i) ? 1 : 0 } : null).filter(Boolean)
+    };
+  }
+  function rPublish(){
+    if(!RM.on) return;
+    const st = rState(), json = JSON.stringify(st);
+    if(json === RM.last) return;
+    RM.last = json;
+    st.ts = RM.m.dbM.serverTimestamp();
+    RM.m.dbM.set(rRef('state'), st).catch(e => { RM.last = ''; rSay('Not updating the phone.', rExplain(e)); });
+  }
+  // Commands from the phone: { id, a, i }. The one already waiting when we connect is old, so skip it.
+  function rCommand(c){
+    if(!RM.primed){ RM.primed = true; RM.lastCmd = c && c.id; return; }
+    if(!c || !c.id || c.id === RM.lastCmd) return;
+    RM.lastCmd = c.id;
+    if(moveMode) setMove(false);
+    const i = Number(c.i);
+    if(c.a === 'out' && G.seats[i] && !isOut(G, i)) toggleOut(i);
+    else if(c.a === 'back' && G.seats[i] && isOut(G, i)) toggleOut(i);
+    else if(c.a === 'undo') undo();
+    else if(c.a === 'pause') togglePause();
+    else if(c.a === 'start'){ if(G.phase === 'lobby') start(); }
+    else if(c.a === 'end') endRound();
+    else if(c.a === 'restart'){ if(G.phase !== 'lobby'){ $('#confirmDialog').open && $('#confirmDialog').close(); doRestart(); } }
+    rPublish();
+  }
+  function rQr(){
+    const box = $('#remoteQr');
+    if(box.childElementCount) return;
+    const draw = () => { try{ new window.QRCode(box, { text: REMOTE_PAGE, width: 180, height: 180 }); }catch(e){} };
+    if(window.QRCode) return draw();
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+    sc.onload = draw; document.head.appendChild(sc);
+  }
+  function openRemote(){
+    $('#remoteDialog').showModal();
+    if(RM.on){ rSay('Connected as ' + RM.user.email + '. Open the remote on your phone.'); rQr(); }
+    else rSay(RM.user ? 'Not connected.' : 'Not connected. Click Connect with Google.');
+  }
+  $('#remoteOn').addEventListener('click', () => { rSay('Connecting…'); rConnect(true); });
+  $('#remoteOff').addEventListener('click', rDisconnect);
+  $('#remoteClose').addEventListener('click', () => $('#remoteDialog').close());
+  $('#remoteUrl').textContent = REMOTE_PAGE.replace('https://', '');
+  if(store.get('sb306-remote')) setTimeout(() => rConnect(false), 300);
+
   // ---- rules screen ----
   const rulesEl = $('#rules');
   function rulesOpen(){ return !rulesEl.hidden; }
@@ -1136,7 +1292,7 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
     sfx('sd'); render(); save(); showSd(tw);
   }
 
-  const ACTIONS = { start, pause: togglePause, end: endRound, restart, undo, present: togglePresent, rules: toggleRules, sd: suddenDeath, noise: openNoise };
+  const ACTIONS = { start, pause: togglePause, end: endRound, restart, undo, present: togglePresent, rules: toggleRules, sd: suddenDeath, noise: openNoise, remote: openRemote };
 
   // ---- move seats: swap two students, or move one to an empty desk (this game only) ----
   // Outs, points and turns stay with the student. Switchboard and the seating chart don't change.
@@ -1342,6 +1498,7 @@ dialog .err{ color:var(--danger-text); font-size:13px; margin:10px 0 0; }
     $('#dLast').textContent = pl.order.length ? shortName(G.seats[pl.order[0]]) + ' (' + ordinal(pl.map[pl.order[0]]) + ')' : '—';
 
     syncClock();
+    try{ rPublish(); }catch(e){}
     requestAnimationFrame(fit);
   }
 

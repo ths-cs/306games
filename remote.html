@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#9E1B32">
+<title>306 Remote</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#F2F2F2; --card:#FFFFFF; --border:#C4C4C4; --text:#161616; --muted:#5C5C5C;
+  --accent:#9E1B32; --accent-dark:#7A1527; --live:#2E8B57; --warn:#C9781A; --red:#C93A2E;
+  --out-bg:#E6E6E6;
+  --sans:'Google Sans Flex', system-ui, sans-serif; --mono:'IBM Plex Mono', ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#161616; --card:#262626; --border:#454545; --text:#EDEDED; --muted:#A8A8A8;
+    --accent:#C4304C; --accent-dark:#9E1B32; --live:#4CC47E; --warn:#E8A04A; --red:#F0675B; --out-bg:#1E1E1E;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#161616; --card:#262626; --border:#454545; --text:#EDEDED; --muted:#A8A8A8;
+  --accent:#C4304C; --accent-dark:#9E1B32; --live:#4CC47E; --warn:#E8A04A; --red:#F0675B; --out-bg:#1E1E1E;
+}
+*{ box-sizing:border-box; }
+html,body{ margin:0; background:var(--bg); color:var(--text); font-family:var(--sans); -webkit-tap-highlight-color:transparent; }
+body{ padding:0 12px calc(16px + env(safe-area-inset-bottom)); max-width:520px; margin:0 auto; }
+button{ font:inherit; color:inherit; }
+header{ display:flex; align-items:center; gap:10px; padding:14px 2px 10px; }
+.mark{ width:30px; height:30px; border-radius:50%; border:2px solid var(--accent); display:grid; place-items:center; flex-shrink:0; }
+.mark::after{ content:''; width:12px; height:12px; border-radius:50%; background:var(--accent); }
+h1{ font-size:20px; margin:0; flex:1; }
+.conn{ font-size:12px; color:var(--muted); display:flex; align-items:center; gap:6px; }
+.conn i{ width:9px; height:9px; border-radius:50%; background:var(--muted); }
+.conn.ok i{ background:var(--live); }
+.conn.bad i{ background:var(--red); }
+
+.card{ background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:12px; }
+.msg h2{ margin:0 0 6px; font-size:19px; }
+.msg p{ margin:0 0 12px; color:var(--muted); font-size:14px; line-height:1.45; }
+.err{ color:var(--red); font-size:14px; margin:8px 0 0; }
+
+.status{ display:grid; grid-template-columns:1fr auto; gap:4px 12px; align-items:end; }
+.status .cls{ font-size:13px; color:var(--muted); }
+.status .ph{ font-size:17px; font-weight:700; }
+.clock{ grid-row:1 / span 2; grid-column:2; font-family:var(--mono); font-size:46px; line-height:1; color:var(--live); font-variant-numeric:tabular-nums; }
+.clock.warn{ color:var(--warn); } .clock.red{ color:var(--red); } .clock.dim{ opacity:.45; }
+.alive{ grid-column:1 / -1; font-size:14px; color:var(--muted); margin-top:6px; }
+.alive b{ color:var(--text); font-size:18px; }
+.ban{ grid-column:1 / -1; margin-top:8px; padding:8px 10px; border-radius:8px; font-weight:700; font-size:15px; border-left:5px solid var(--accent); background:var(--bg); }
+.ban.loud{ border-left-color:var(--red); color:var(--red); }
+.ban.win{ border-left-color:var(--live); }
+
+.ctrls{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+.btn{ min-height:54px; border-radius:10px; border:2px solid var(--border); background:var(--card); font-size:17px; font-weight:600; cursor:pointer; touch-action:manipulation; }
+.btn:active{ transform:scale(.98); }
+.btn.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
+.btn.wide{ grid-column:1 / -1; min-height:64px; font-size:20px; }
+.btn:disabled{ opacity:.4; }
+.btn[hidden]{ display:none; }
+
+.hint{ font-size:13px; color:var(--muted); margin:0 2px 8px; }
+.grid{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+.tile{ position:relative; min-height:64px; border-radius:10px; border:2px solid var(--border); border-left:6px solid var(--accent);
+  background:var(--card); text-align:left; padding:8px 8px 18px; cursor:pointer; touch-action:manipulation; overflow:hidden; }
+.tile:active{ transform:scale(.97); }
+.tile .f{ display:block; font-weight:700; font-size:16px; line-height:1.15; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tile .l{ display:block; font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tile .d{ position:absolute; right:7px; bottom:4px; font-family:var(--mono); font-size:11px; color:var(--muted); }
+.tile.out{ background:var(--out-bg); border-left-color:var(--muted); }
+.tile.out .f{ text-decoration:line-through; text-decoration-color:var(--accent); text-decoration-thickness:2px; color:var(--muted); }
+.tile.out::after{ content:'REF'; position:absolute; left:7px; bottom:4px; font-size:10px; font-weight:700; letter-spacing:.06em; color:var(--muted); }
+.tile.win{ border-color:var(--live); box-shadow:0 0 0 2px var(--live) inset; }
+.tile.flash{ animation:fl .4s ease; }
+@keyframes fl{ 50%{ transform:scale(.92); } }
+
+dialog{ border:1px solid var(--border); border-radius:14px; background:var(--card); color:var(--text); padding:18px; width:min(360px, 90vw); }
+dialog::backdrop{ background:rgba(0,0,0,.55); }
+dialog h3{ margin:0 0 8px; } dialog p{ margin:0 0 14px; color:var(--muted); font-size:14px; }
+dialog .row{ display:flex; gap:8px; } dialog .row .btn{ flex:1; }
+.toast{ position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(20px); opacity:0;
+  background:var(--text); color:var(--bg); padding:10px 16px; border-radius:10px; font-size:14px; font-weight:600; transition:.2s; pointer-events:none; max-width:90vw; text-align:center; }
+.toast.show{ opacity:1; transform:translateX(-50%); }
+[hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <span class="mark" aria-hidden="true"></span>
+  <h1>Silent Ball remote</h1>
+  <span class="conn" id="conn"><i></i><span id="connText">Starting…</span></span>
+</header>
+
+<section class="card msg" id="signin" hidden>
+  <h2>Sign in to use the remote</h2>
+  <p>Use your school Google account, the same one you connected on the classroom computer.</p>
+  <button class="btn primary wide" id="signinBtn" type="button" style="width:100%">Sign in with Google</button>
+  <p class="err" id="signinErr" hidden></p>
+</section>
+
+<section class="card msg" id="waiting" hidden>
+  <h2 id="waitTitle">Waiting for the classroom computer</h2>
+  <p id="waitMsg">Open Silent Ball on the classroom computer and turn on 📱 Phone remote.</p>
+</section>
+
+<main id="play" hidden>
+  <section class="card status" aria-live="polite">
+    <span class="cls" id="cls">—</span>
+    <span class="ph" id="ph">—</span>
+    <span class="clock dim" id="clock">2:00</span>
+    <span class="alive" id="alive"></span>
+    <span class="ban" id="ban" hidden></span>
+  </section>
+  <div class="ctrls">
+    <button class="btn primary wide" id="bStart" type="button">Start game</button>
+    <button class="btn primary wide" id="bPause" type="button">Pause</button>
+    <button class="btn" id="bUndo" type="button">Undo last out</button>
+    <button class="btn" id="bEnd" type="button">End round</button>
+    <button class="btn" id="bRestart" type="button">Restart</button>
+  </div>
+  <p class="hint" id="hint">Tap a student to put them out. Tap a referee to bring them back.</p>
+  <div class="grid" id="grid"></div>
+</main>
+
+<p class="hint" style="text-align:center;margin-top:18px"><button class="btn" id="signoutBtn" type="button" style="min-height:36px;font-size:13px;padding:0 12px" hidden>Sign out</button></p>
+
+<dialog id="restartDlg">
+  <h3>Restart the round?</h3>
+  <p>Everyone comes back in and the clock resets.</p>
+  <div class="row"><button class="btn" id="rNo" type="button">Cancel</button><button class="btn primary" id="rYes" type="button">Restart</button></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+const TEACHER_EMAIL = 'shayden@toppenish.wednet.edu';
+const CONFIG = {
+  apiKey: 'AIzaSyCiD9r0XCHggdxqvhXHgxUSrJiIWTMLc00',
+  authDomain: 'room306games.firebaseapp.com',
+  databaseURL: 'https://room306games-default-rtdb.firebaseio.com',
+  projectId: 'room306games',
+  storageBucket: 'room306games.firebasestorage.app',
+  messagingSenderId: '511693713114',
+  appId: '1:511693713114:web:1f5c08bafd43d038fd3fe3'
+};
+const BASE = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const $ = s => document.querySelector(s);
+const pad2 = n => String(n).padStart(2, '0');
+const clockText = ms => { const t = Math.ceil(Math.max(0, ms) / 1000); return Math.floor(t / 60) + ':' + pad2(t % 60); };
+let toastT; function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+function conn(cls, text){ $('#conn').className = 'conn ' + cls; $('#connText').textContent = text; }
+function show(id){ ['signin','waiting','play'].forEach(x => $('#' + x).hidden = x !== id); }
+
+const T = window.__FB_TEST__;
+const [appM, authM, dbM] = T ? [T.app, T.auth, T.db] : await Promise.all([import(BASE + 'firebase-app.js'), import(BASE + 'firebase-auth.js'), import(BASE + 'firebase-database.js')]);
+const app = appM.initializeApp(CONFIG);
+const auth = authM.getAuth(app), db = dbM.getDatabase(app);
+const R = p => dbM.ref(db, 'remotes/silent-ball/' + p);
+let S = null, offset = 0, unsubs = [], tick = 0, stateAt = 0;
+
+function explain(e){
+  const c = (e && e.code) || '', m = String((e && e.message) || '');
+  if(c.includes('popup-closed')) return 'The sign-in window closed before you finished.';
+  if(c.includes('popup-blocked')) return 'The browser blocked the sign-in window. Allow pop-ups and try again.';
+  if(m.toLowerCase().includes('permission')) return 'Firebase refused. Check that the "remotes" database rule is published and that you used the teacher account.';
+  return c || m || 'Something went wrong.';
+}
+
+$('#signinBtn').addEventListener('click', async () => {
+  $('#signinErr').hidden = true;
+  try{
+    const p = new authM.GoogleAuthProvider();
+    p.setCustomParameters({ hd:'toppenish.wednet.edu', prompt:'select_account', login_hint: TEACHER_EMAIL });
+    await authM.signInWithPopup(auth, p);
+  }catch(e){ $('#signinErr').textContent = explain(e); $('#signinErr').hidden = false; }
+});
+$('#signoutBtn').addEventListener('click', () => authM.signOut(auth));
+
+authM.onAuthStateChanged(auth, u => {
+  unsubs.forEach(f => f()); unsubs = []; S = null;
+  $('#signoutBtn').hidden = !u;
+  if(!u){ conn('', 'Signed out'); show('signin'); return; }
+  if(String(u.email || '').toLowerCase() !== TEACHER_EMAIL){
+    conn('bad', 'Wrong account'); show('signin');
+    $('#signinErr').textContent = 'Signed in as ' + u.email + '. Only the teacher account (' + TEACHER_EMAIL + ') can use the remote.';
+    $('#signinErr').hidden = false; authM.signOut(auth); return;
+  }
+  conn('', 'Connecting…'); show('waiting');
+  unsubs.push(dbM.onValue(dbM.ref(db, '.info/serverTimeOffset'), s => { offset = Number(s.val()) || 0; }));
+  unsubs.push(dbM.onValue(dbM.ref(db, '.info/connected'), s => { if(!s.val()) conn('bad', 'Offline'); else if(S) render(); }));
+  unsubs.push(dbM.onValue(R('state'), s => { S = s.val(); stateAt = Date.now(); render(); },
+    e => { conn('bad', 'Refused'); show('waiting'); $('#waitTitle').textContent = 'Firebase refused'; $('#waitMsg').textContent = explain(e); }));
+});
+
+function render(){
+  if(!S || S.online === false){
+    conn('bad', 'Computer offline'); show('waiting');
+    $('#waitTitle').textContent = S ? 'The classroom computer isn’t connected' : 'Waiting for the classroom computer';
+    $('#waitMsg').textContent = 'Open Silent Ball on the classroom computer and turn on 📱 Phone remote.';
+    return;
+  }
+  conn('ok', 'Connected'); show('play');
+  const busy = S.phase === 'playing' || S.phase === 'paused';
+  $('#cls').textContent = S.cls + ' · Round ' + S.round;
+  $('#ph').textContent = { lobby:'Ready to start', playing:'In play', paused: S.noise ? 'Too loud! Paused' : 'Paused', ended: S.timeUp ? 'Time’s up' : 'Round over' }[S.phase] || '';
+  $('#alive').innerHTML = '<b>' + S.alive + '</b> still in, of ' + S.seated + (S.lastOut ? ' · Last out: ' + esc(first(S.lastOut)) : '');
+  const ban = $('#ban');
+  const winners = S.phase === 'ended' && (S.timeUp || S.alive === 1);
+  if(S.phase === 'paused' && S.noise){ ban.hidden = false; ban.className = 'ban loud'; ban.textContent = 'Too loud! Make the call, then Resume.'; }
+  else if(winners){ ban.hidden = false; ban.className = 'ban win'; ban.textContent = S.timeUp ? 'Time! ' + S.alive + (S.alive === 1 ? ' player wins.' : ' players win.') : first((S.seats.find(x => !x.o) || {}).n || '') + ' wins!'; }
+  else if(S.sd && busy){ ban.hidden = false; ban.className = 'ban'; ban.textContent = 'Sudden death: ' + S.sd; }
+  else ban.hidden = true;
+
+  $('#bStart').hidden = S.phase !== 'lobby';
+  $('#bPause').hidden = !busy; $('#bPause').textContent = S.phase === 'paused' ? 'Resume' : 'Pause';
+  $('#bPause').classList.toggle('primary', true);
+  $('#bUndo').disabled = !S.seats.some(x => x.o); $('#bUndo').hidden = S.phase === 'lobby';
+  $('#bEnd').hidden = !busy;
+  $('#bRestart').hidden = S.phase === 'lobby';
+  $('#hint').textContent = S.phase === 'lobby' ? 'Press Start, then tap a student to put them out.' : 'Tap a student to put them out. Tap a referee to bring them back.';
+
+  const g = $('#grid'), seats = [...S.seats].sort((a, b) => a.i - b.i);
+  const sig = JSON.stringify(seats) + S.phase + S.timeUp;
+  if(g.dataset.sig !== sig){
+    g.dataset.sig = sig; g.replaceChildren();
+    seats.forEach(x => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'tile' + (x.o ? ' out' : '') + (winners && !x.o ? ' win' : '');
+      const p = String(x.n).trim().split(/\s+/);
+      b.innerHTML = '<span class="f"></span><span class="l"></span><span class="d">' + pad2(x.i + 1) + '</span>';
+      b.querySelector('.f').textContent = p[0]; b.querySelector('.l').textContent = p.slice(1).join(' ');
+      b.setAttribute('aria-label', x.n + ', desk ' + (x.i + 1) + (x.o ? ', referee. Tap to bring back.' : ', in. Tap to put out.'));
+      b.addEventListener('click', () => tapSeat(x, b));
+      g.appendChild(b);
+    });
+  }
+  drawClock();
+  if(!tick) tick = setInterval(drawClock, 250);
+}
+const first = n => String(n).trim().split(/\s+/)[0];
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+function drawClock(){
+  if(!S) return;
+  const ms = S.phase === 'lobby' ? S.len : S.phase === 'playing' && S.endAt ? S.endAt - (Date.now() + offset) : S.left;
+  const c = $('#clock'); c.textContent = clockText(ms);
+  c.className = 'clock' + (S.phase === 'lobby' || S.phase === 'paused' ? ' dim' : '') + (S.phase !== 'lobby' && ms <= 10000 ? ' red' : S.phase !== 'lobby' && ms <= 30000 ? ' warn' : '');
+}
+async function send(a, i){
+  if(navigator.vibrate) navigator.vibrate(30);
+  try{
+    await dbM.set(R('cmd'), { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), a, i: i === undefined ? -1 : i, at: dbM.serverTimestamp() });
+  }catch(e){ toast('Didn’t send: ' + explain(e)); }
+}
+function tapSeat(x, el){
+  if(S.phase === 'lobby'){ toast('Press Start first.'); return; }
+  if(!x.o && S.phase === 'ended'){ toast('This round is over. Restart for a new one.'); return; }
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  send(x.o ? 'back' : 'out', x.i);
+  toast(x.o ? first(x.n) + ' is back in.' : first(x.n) + ' is out.');
+}
+$('#bStart').addEventListener('click', () => send('start'));
+$('#bPause').addEventListener('click', () => send('pause'));
+$('#bUndo').addEventListener('click', () => send('undo'));
+$('#bEnd').addEventListener('click', () => send('end'));
+$('#bRestart').addEventListener('click', () => { if(S && S.phase === 'ended') send('restart'); else $('#restartDlg').showModal(); });
+$('#rNo').addEventListener('click', () => $('#restartDlg').close());
+$('#rYes').addEventListener('click', () => { $('#restartDlg').close(); send('restart'); });
+</script>
+</body>
+</html>

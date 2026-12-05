@@ -48,6 +48,12 @@ on GitHub Pages from `main`: https://ths-cs.github.io/306games/. README covers w
   with echo cancellation / noise suppression / auto gain off; level 0–100 ≈ −70…−10 dB. Over the line for
   250 ms while playing freezes the game ("Too loud!") if set. It ignores 1.5 s after any game sound and after
   start/resume. Settings in `sb306-noise` {on, deviceId, line, freeze}. The hub iframe allows `microphone`.
+- Silent Ball phone remote (`remote.html`, Pixel 9a width, no sideways scroll): a named Firebase app `'remote'`
+  signs in with Google as `TEACHER_EMAIL` on both the computer and the phone (rules allow only that email).
+  The computer publishes `remotes/silent-ball/state` (seats, phase, clock as server-time `endAt`) from `render()`
+  and runs `remotes/silent-ball/cmd` `{id, a, i}`: out, back, undo, pause, start, end, restart (no confirm on
+  the computer; the phone asks). The command waiting at connect time is skipped. Remembered in `sb306-remote`.
+  For tests, both pages use `window.__FB_TEST__` (app/auth/db modules) instead of loading Firebase.
 - Seating chart edit view fits the whole room in the window with the status box above desks 01–10;
   fullscreen view has the front row 25px below the bar.
 
